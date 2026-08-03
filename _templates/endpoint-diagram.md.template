@@ -1,0 +1,55 @@
+<!--
+  ENDPOINT DIAGRAM TEMPLATE — copy + fill placeholders, sau đó insert vào diagrams/{{MODULE}}.md
+  Placeholders: {{FEATURE_ID}}, {{ANCHOR_ID}}, {{HTTP_METHOD}}, {{ROUTE_PATH}}, {{SERVICE_ID}},
+                {{DTO_IN}}, {{DTO_OUT}}, {{PERMISSION}}, {{DOMAIN_METHOD}}
+-->
+
+<!-- BEGIN: {{ANCHOR_ID}} -->
+## {{SECTION_NUMBER}}. {{FEATURE_NAME}} — `{{HTTP_METHOD}} {{ROUTE_PATH}}`
+
+> **Feature ID:** `{{FEATURE_ID}}` · **Permission:** `{{PERMISSION}}`
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as {{ACTOR}}
+    participant WEB as {{CLIENT}}
+    participant GW as {{GATEWAY}}
+    participant SVC as {{SERVICE_ID}}
+    participant AUTH as {{AUTH_SERVICE}} (gRPC)
+    participant DB as {{DB_KIND}} ({{DB_SCHEMA}})
+
+    U->>WEB: {{USER_ACTION}}
+    WEB->>GW: {{HTTP_METHOD}} {{FULL_ROUTE}}<br/>Body: {{DTO_IN}}
+    GW->>SVC: forward (Bearer JWT)
+
+    SVC->>AUTH: gRPC IsGrantedPermission([{{PERMISSION}}])
+    AUTH-->>SVC: { IsGranted: true }
+
+    SVC->>SVC: {{APP_SERVICE_METHOD}}(input)
+
+    SVC->>DB: {{DB_OPERATION}}
+    alt {{ALT_CONDITION}}
+        SVC-->>WEB: {{ALT_RESPONSE}}
+    end
+
+    opt {{OPTIONAL_SIDE_EFFECT}}
+        SVC->>SVC: {{SIDE_EFFECT_ACTION}}
+    end
+
+    SVC-->>WEB: {{DTO_OUT}}
+    WEB-->>U: {{UI_RESULT}}
+```
+
+**Business rules:**
+- {{RULE_1}}
+- {{RULE_2}}
+
+**Side effects:**
+- {{SIDE_EFFECT_1}}
+
+**Validation:**
+- {{VALIDATION_1}}
+- {{VALIDATION_2}}
+
+<!-- END: {{ANCHOR_ID}} -->

@@ -1,0 +1,17 @@
+# Path-scoped convention rules for the Next.js (App Router) stack.
+# gen-repo-skills.py emits each entry as <repo>/.claude/rules/<name>.md with `paths:`
+# frontmatter, so the rule loads only when the agent touches a matching file — cheaper
+# and better-timed than convention prose in CLAUDE.md (which loads every session).
+# Source of truth for the canonical "how to build / layout" stays in nextjs.md.
+rules:
+  - name: nextjs-route-handlers
+    paths: ["src/app/api/**/route.ts"]
+    body: |
+      - One file per URL; export `async function GET/POST/PUT/PATCH/DELETE(...)` — not the `export const GET = ...` arrow form (the scanner only detects the `function` form).
+      - Keep handlers thin: auth-check first (e.g. `requireUser()`/`requireAdmin()`), then delegate to `src/lib/**`; return `NextResponse.json(...)`.
+      - Dynamic segments arrive as `{ params }: { params: Promise<{ id: string }> }` — `await params` before use.
+  - name: nextjs-pages
+    paths: ["src/app/**/page.tsx", "src/app/**/layout.tsx"]
+    body: |
+      - Folder path *is* the URL; `[id]` is a dynamic segment, `(group)` is a route group (layout-only, not part of the URL).
+      - Compose UI from `src/components/**`; keep data fetching in a Server Component `await` or the repo's existing client-hook pattern — do not duplicate it ad hoc per page.

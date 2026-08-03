@@ -1,0 +1,143 @@
+<!--
+  BUSINESS RULE TEMPLATE — Rule độc lập, link nhiều REQ
+  Copy thành: business-rules/BR-{{BR_ID}}-{{SLUG}}.md
+  Dùng khi rule:
+   - Apply cho ≥ 2 feature (cross-cutting)
+   - Hoặc đủ phức tạp để tách khỏi REQ chính
+-->
+
+---
+id: "BR-{{BR_ID}}"
+title: "{{TITLE}}"
+type: "business-rule"
+category: "{{CATEGORY}}"      # validation | calculation | authorization | workflow | constraint | policy
+status: "{{STATUS}}"          # draft | active | deprecated | superseded
+applies_to:
+  bounded_contexts: []        # match _meta/manifest.yml bounded_contexts
+  services: []                # services bị ảnh hưởng
+  entities: []                # entity tham chiếu
+referenced_by_requirements: []  # REQ-xxxx tham chiếu rule này
+author: "{{AUTHOR}}"
+reviewers: []
+created: "{{DATE}}"
+updated: "{{DATE}}"
+effective_from: "{{EFFECTIVE_DATE}}"
+effective_until: null         # nếu rule có thời hạn
+supersedes: null              # BR-xxx cũ
+superseded_by: null
+source_docs: []
+---
+
+# BR-{{BR_ID}} — {{TITLE}}
+
+## 1. Phát biểu (Rule statement)
+
+> Câu phát biểu rule **ngắn gọn, declarative**. Không có "if/else" trong section này — đẩy xuống Logic chi tiết.
+
+{{RULE_STATEMENT}}
+
+## 2. Mục đích nghiệp vụ
+
+{{BUSINESS_PURPOSE}}
+
+## 3. Phạm vi áp dụng
+
+### Khi nào rule kích hoạt?
+
+- Trigger: {{TRIGGER_EVENT}}
+- Actor: {{ACTOR}}
+- Entity: {{ENTITY}}
+
+### Khi nào KHÔNG áp dụng?
+
+- {{EXCLUSION_1}}
+- {{EXCLUSION_2}}
+
+## 4. Logic chi tiết
+
+### 4.1 Đầu vào
+
+| Field | Kiểu | Nguồn | Mô tả |
+|-------|------|-------|-------|
+| {{INPUT_1}} | {{TYPE}} | {{SOURCE}} | {{DESC}} |
+
+### 4.2 Công thức / điều kiện
+
+```
+IF {{CONDITION_1}} THEN
+    {{ACTION_1}}
+ELSE IF {{CONDITION_2}} THEN
+    {{ACTION_2}}
+ELSE
+    {{DEFAULT_ACTION}}
+END IF
+```
+
+Hoặc nếu là công thức tính:
+
+```
+{{OUTPUT}} = {{FORMULA}}
+```
+
+### 4.3 Đầu ra / hệ quả
+
+- {{OUTPUT_1}}
+- {{SIDE_EFFECT_1}}
+
+## 5. Ví dụ minh họa
+
+### Ví dụ 1 — Happy case
+
+| Input | Value |
+|-------|-------|
+| {{IN_1}} | {{VAL_1}} |
+| {{IN_2}} | {{VAL_2}} |
+
+→ Expected output: {{EXPECTED_OUTPUT}}
+
+### Ví dụ 2 — Edge case
+
+| Input | Value |
+|-------|-------|
+| {{IN_1}} | {{EDGE_VAL_1}} |
+
+→ Expected: {{EDGE_OUTPUT}}
+
+### Ví dụ 3 — Invalid case
+
+| Input | Value |
+|-------|-------|
+| {{IN_1}} | {{INVALID_VAL}} |
+
+→ Expected: rule không apply / báo lỗi `{{ERROR_CODE}}`
+
+## 6. Quan hệ với rule khác
+
+- **Depends on:** [[BR-{{BR_DEP_1}}]]
+- **Conflicts with:** [[BR-{{BR_CONFLICT_1}}]] (resolution: {{RESOLUTION}})
+- **Supersedes:** [[BR-{{BR_OLD_1}}]] (lý do: {{SUPERSEDE_REASON}})
+
+## 7. Implementation hint (dev đọc)
+
+### Vị trí code dự kiến
+
+- Domain method: `{{ENTITY}}.{{METHOD_NAME}}()`
+- Layer: `Domain` (ABP) — KHÔNG đặt ở Application service
+- File hint: `{{ENTITY_FILE_PATH}}`
+
+### Test cases bắt buộc
+
+- [ ] Happy path
+- [ ] Edge case (boundary)
+- [ ] Invalid input → reject với mã lỗi đúng
+- [ ] Rule không apply ngoài scope
+
+## 8. Câu hỏi mở
+
+- [ ] {{OPEN_Q_1}}
+
+## 9. Lịch sử
+
+| Date | Author | Change |
+|------|--------|--------|
+| {{DATE}} | {{AUTHOR}} | Initial |

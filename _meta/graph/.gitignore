@@ -1,0 +1,7 @@
+# The knowledge graph (nodes.jsonl / edges.jsonl / graph.meta.yml) is a DERIVED
+# artifact produced by `kb-graph build` from _meta/manifest.yml (+ optional scan
+# JSON). The manifest + scan are the source of truth; regenerate on demand and
+# never hand-edit the JSONL. Only this README and .gitignore are committed.
+*
+!.gitignore
+!README.md

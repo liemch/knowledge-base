@@ -1,0 +1,71 @@
+<!--
+  gRPC METHOD TEMPLATE — copy + fill placeholders, insert vào diagrams/{{MODULE}}.md hoặc services/{{SERVICE}}.md
+  Placeholders: {{SERVER_SERVICE}}, {{GRPC_SERVICE_NAME}}, {{METHOD_NAME}}, {{ANCHOR_ID}}
+-->
+
+<!-- BEGIN: grpc-{{ANCHOR_ID}} -->
+## gRPC `{{GRPC_SERVICE_NAME}}.{{METHOD_NAME}}`
+
+> **Server:** `{{SERVER_SERVICE}}` (port {{GRPC_PORT}}) · **Consumers:** {{CONSUMER_LIST}}
+
+### Proto definition
+
+```protobuf
+service {{GRPC_SERVICE_NAME}} {
+  rpc {{METHOD_NAME}} ({{REQUEST_TYPE}}) returns ({{RESPONSE_TYPE}});
+}
+
+message {{REQUEST_TYPE}} {
+  {{REQUEST_FIELDS}}
+}
+
+message {{RESPONSE_TYPE}} {
+  bool isSuccess = 1;
+  optional string error = 2;
+  {{RESPONSE_FIELDS}}
+}
+```
+
+### Server implementation
+
+File: `{{SERVER_FILE_PATH}}`
+
+```csharp
+public override async Task<{{RESPONSE_TYPE}}> {{METHOD_NAME}}(
+    {{REQUEST_TYPE}} request, ServerCallContext context)
+{
+    // ... implementation
+}
+```
+
+### Sequence diagram
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CLIENT as {{CONSUMER_SERVICE}}
+    participant SERVER as {{SERVER_SERVICE}} (gRPC)
+    participant SVC as {{APP_SERVICE_NAME}}
+    participant DB
+
+    CLIENT->>SERVER: gRPC {{METHOD_NAME}}({{REQUEST_PAYLOAD}})<br/>Metadata: Authorization Bearer JWT
+    SERVER->>SVC: {{APP_SERVICE_METHOD}}(...)
+    SVC->>DB: {{DB_OPERATION}}
+    DB-->>SVC: {{DB_RESULT}}
+    SVC-->>SERVER: {{RESULT_DTO}}
+    SERVER-->>CLIENT: {{RESPONSE_TYPE}} { IsSuccess: true, Data: ... }
+```
+
+### Backward compatibility
+
+- ✅ Adding new optional field — safe
+- ❌ Renaming field — breaking, requires new RPC version
+- ❌ Changing field tag — breaking
+
+### Use cases
+
+| Consumer | Use case |
+|----------|---------|
+| {{CONSUMER_1}} | {{USE_CASE_1}} |
+
+<!-- END: grpc-{{ANCHOR_ID}} -->

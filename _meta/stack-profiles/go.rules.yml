@@ -1,0 +1,18 @@
+# Path-scoped convention rules for the Go stack.
+# gen-repo-skills.py emits each entry as <repo>/.claude/rules/<name>.md with `paths:`
+# frontmatter, so the rule loads only when the agent touches a matching file — cheaper
+# and better-timed than convention prose in CLAUDE.md (which loads every session).
+# Source of truth for the canonical "how to build / layout" stays in go.md.
+rules:
+  - name: go-handlers
+    derive_from: endpoints   # rebind to the dirs where the scanner actually found HTTP endpoints
+    paths: ["internal/http/**/*.go", "cmd/**/*.go"]
+    body: |
+      - Keep handlers thin — parse/validate, then call a service; business logic lives in `internal/service/**`.
+      - Wrap errors with context (`fmt.Errorf("...: %w", err)`); don't discard them.
+      - Wire dependencies in `main.go` (or the wire/fx container), not via package globals.
+  - name: go-packages
+    paths: ["internal/**/*.go", "pkg/**/*.go"]
+    body: |
+      - Package-per-concern under `internal/`; document exported identifiers.
+      - Constructor functions `NewX(...)`; depend on interfaces for testability.

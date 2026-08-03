@@ -1,0 +1,54 @@
+{
+  "endpoints": [
+    {
+      "method": "*",
+      "path": "/api/v1",
+      "handler": "baseUrl",
+      "file": "lib/core/url.dart",
+      "permission": null
+    },
+    {
+      "method": "*",
+      "path": "/api/v1/orders",
+      "handler": "orders",
+      "file": "lib/core/url.dart",
+      "permission": null
+    },
+    {
+      "method": "*",
+      "path": "/api/v1/products",
+      "handler": "products",
+      "file": "lib/core/url.dart",
+      "permission": null
+    }
+  ],
+  "workers": [],
+  "permissions": [],
+  "rpc_methods": [],
+  "web_routes": [
+    {
+      "path": "/",
+      "component": "HomeScreen",
+      "file": "lib/route/page_routes.dart"
+    },
+    {
+      "path": "/orders",
+      "component": "OrdersScreen",
+      "file": "lib/route/page_routes.dart"
+    },
+    {
+      "path": "/products",
+      "component": "ProductsScreen",
+      "file": "lib/route/page_routes.dart"
+    },
+    {
+      "path": "/profile",
+      "component": "ProfileScreen",
+      "file": "lib/route/page_routes.dart"
+    }
+  ],
+  "state_modules": [
+    "AuthBloc",
+    "UserCubit"
+  ]
+}

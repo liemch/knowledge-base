@@ -1,0 +1,14 @@
+# MANIFEST ADR ENTRY TEMPLATE
+# Append entry này vào adrs: array trong _meta/manifest.yml
+# Sau khi append, chạy: ./_meta/scripts/validate-manifest.sh
+
+- id: ADR-{{NNNN}}                   # monotonic, never reused
+  title: "{{ONE_LINE_TITLE}}"
+  status: {{STATUS}}                 # proposed | accepted | rejected | superseded | deprecated
+  file: "10-adr/ADR-{{NNNN}}-{{slug}}.md"
+  date: {{DATE}}                     # YYYY-MM-DD
+  # supersedes:                      # uncomment if this replaces one or more prior ADRs
+  #   - ADR-NNNN
+  # superseded_by: ADR-NNNN          # set when a later ADR replaces this one
+  related_services: []               # service ids from manifest
+  related_features: []               # feature ids from manifest

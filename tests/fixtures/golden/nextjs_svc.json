@@ -1,0 +1,60 @@
+{
+  "endpoints": [
+    {
+      "method": "DELETE",
+      "path": "/users/:id",
+      "handler": "DELETE",
+      "file": "src/app/api/users/[id]/route.ts",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "handler": "GET",
+      "file": "src/app/api/health/route.ts",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/users",
+      "handler": "GET",
+      "file": "src/app/api/users/route.ts",
+      "permission": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/users/:id",
+      "handler": "PATCH",
+      "file": "src/app/api/users/[id]/route.ts",
+      "permission": null
+    },
+    {
+      "method": "POST",
+      "path": "/users",
+      "handler": "POST",
+      "file": "src/app/api/users/route.ts",
+      "permission": null
+    }
+  ],
+  "workers": [],
+  "permissions": [],
+  "rpc_methods": [],
+  "web_routes": [
+    {
+      "path": "/",
+      "component": "page",
+      "file": "src/app/page.tsx"
+    },
+    {
+      "path": "/articles/:id",
+      "component": "page",
+      "file": "src/app/articles/[id]/page.tsx"
+    },
+    {
+      "path": "/settings",
+      "component": "page",
+      "file": "src/app/(admin)/settings/page.tsx"
+    }
+  ],
+  "state_modules": []
+}

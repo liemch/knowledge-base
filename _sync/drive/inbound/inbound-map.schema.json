@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "knowledge-base/inbound-map.schema.json",
+  "title": "Drive → Knowledge Inbound Sync Config",
+  "description": "Config cho one-way sync từ Drive về knowledge (PM/BA → dev).",
+  "type": "object",
+  "required": ["version", "drive_root", "file_patterns", "conversion", "conflict_policy"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "last_updated": { "type": "string", "format": "date" },
+    "maintained_by": { "type": "string" },
+
+    "drive_root": {
+      "type": "object",
+      "required": ["parent_id", "inbound_folder_name"],
+      "additionalProperties": false,
+      "properties": {
+        "parent_id": {
+          "type": "string",
+          "description": "Phải là ALLOWED_ROOT (1wzTeXZiqG2j-axFjHkPqBG5SCdaXsSaB)"
+        },
+        "inbound_folder_name": { "type": "string" },
+        "inbound_folder_id": { "type": ["string", "null"] },
+        "subfolders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/subfolder" },
+          "minItems": 1
+        }
+      }
+    },
+
+    "file_patterns": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/filePattern" },
+      "minItems": 1
+    },
+
+    "conversion": { "$ref": "#/$defs/conversion" },
+
+    "conflict_policy": { "$ref": "#/$defs/conflictPolicy" },
+
+    "pr_policy": { "$ref": "#/$defs/prPolicy" },
+
+    "schedule": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "cron": { "type": "string" },
+        "notification": {
+          "type": "object",
+          "properties": {
+            "on_conflict": { "type": "string" },
+            "on_success": { "type": "string" },
+            "on_failure": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "template_detection": {
+      "type": "object",
+      "required": ["rules"],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": { "type": "object" }
+        }
+      }
+    },
+
+    "validation": {
+      "type": "object",
+      "properties": {
+        "required_frontmatter_fields": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "required_sections": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "warn_if_missing": { "type": "boolean" },
+        "fail_if_missing": { "type": "boolean" }
+      }
+    }
+  },
+
+  "$defs": {
+    "subfolder": {
+      "type": "object",
+      "required": ["name", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[0-9]{2}-[a-z][a-z0-9-]*$"
+        },
+        "description": { "type": "string" },
+        "target_repo_folder": { "type": ["string", "null"] },
+        "drive_folder_id": { "type": ["string", "null"] },
+        "skip_sync": { "type": "boolean" }
+      }
+    },
+
+    "filePattern": {
+      "type": "object",
+      "required": ["pattern", "type", "target_subfolder", "target_filename"],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "PCRE regex with named groups (id, slug)"
+        },
+        "type": {
+          "enum": ["requirement", "user-story", "use-case", "business-rule"]
+        },
+        "template_hint": {
+          "enum": ["srs", "user-story", "use-case", "business-rule"]
+        },
+        "target_subfolder": { "type": "string" },
+        "target_filename": {
+          "type": "string",
+          "description": "Template với placeholder {id} và {slug}"
+        }
+      }
+    },
+
+    "conversion": {
+      "type": "object",
+      "required": ["docx", "xlsx"],
+      "additionalProperties": false,
+      "properties": {
+        "docx": {
+          "type": "object",
+          "required": ["tool"],
+          "properties": {
+            "tool": { "type": "string" },
+            "args": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "on_error": { "enum": ["fail-and-report", "skip-and-warn"] }
+          }
+        },
+        "xlsx": {
+          "type": "object",
+          "required": ["tool", "script"],
+          "properties": {
+            "tool": { "type": "string" },
+            "script": { "type": "string" },
+            "default_sheet_strategy": { "enum": ["first", "all", "named"] },
+            "frontmatter_sheet_name": { "type": "string" }
+          }
+        },
+        "frontmatter_extraction": {
+          "type": "object",
+          "properties": {
+            "parse_filename": { "type": "boolean" },
+            "parse_h1": { "type": "boolean" },
+            "parse_section_status": { "type": "boolean" },
+            "parse_section_priority": { "type": "boolean" },
+            "parse_section_target_service": { "type": "boolean" },
+            "parse_section_reviewers": { "type": "boolean" },
+            "default_status": { "type": "string" },
+            "default_priority": { "type": "string" },
+            "default_author_from": { "enum": ["drive-owner", "git-user", "config"] },
+            "warn_on_unfilled": { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "conflictPolicy": {
+      "type": "object",
+      "required": ["on_new_file", "on_drive_newer_clean", "on_both_modified", "auto_merge"],
+      "additionalProperties": false,
+      "properties": {
+        "on_new_file": { "enum": ["create", "skip-and-warn"] },
+        "on_drive_newer_clean": { "enum": ["overwrite", "save-to-pending-conflicts"] },
+        "on_both_modified": { "enum": ["save-to-pending-conflicts", "drive-wins", "repo-wins"] },
+        "pending_conflicts_path": { "type": "string" },
+        "on_implementation_locked": {
+          "type": "object",
+          "properties": {
+            "statuses_locked": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "action": { "type": "string" },
+            "reason": { "type": "string" }
+          }
+        },
+        "on_drive_deleted": { "enum": ["warn-only", "delete-repo"] },
+        "delete_orphan_repo_files": { "type": "boolean" },
+        "auto_merge": {
+          "type": "boolean",
+          "const": false,
+          "description": "PHẢI là false — không bao giờ auto-merge"
+        }
+      }
+    },
+
+    "prPolicy": {
+      "type": "object",
+      "properties": {
+        "branch_prefix": { "type": "string" },
+        "branch_pattern": { "type": "string" },
+        "commit_message_template": { "type": "string" },
+        "pr_title_template": { "type": "string" },
+        "add_reviewers": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "add_labels": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

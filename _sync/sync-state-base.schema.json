@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "knowledge-base/sync-state-base.schema.json",
+  "title": "Drive Sync Runtime State — shared base",
+  "description": "Common envelope shared by BOTH directions: outbound state/sync-state.schema.json and inbound inbound/state/inbound-state.schema.json reference these $defs via allOf. Single-source — change a shared field HERE and both inherit, so the two state schemas can never drift apart. Direction-specific fields stay in each concrete schema.",
+  "$defs": {
+    "schemaMeta": {
+      "type": "object",
+      "properties": {
+        "_comment": { "type": "string" },
+        "_schema_version": { "type": "string" }
+      },
+      "required": ["_schema_version"]
+    },
+    "runEnvelope": {
+      "type": "object",
+      "description": "Top-level run status — written once per full sync run.",
+      "properties": {
+        "last_full_sync_at": { "type": ["string", "null"], "format": "date-time" },
+        "last_full_sync_status": {
+          "type": ["string", "null"],
+          "enum": [null, "success", "partial", "failed"]
+        }
+      }
+    },
+    "fileSyncCommon": {
+      "type": "object",
+      "description": "Per-file status fields written incrementally after each file (both directions).",
+      "properties": {
+        "last_synced_at": { "type": "string", "format": "date-time" },
+        "last_sync_status": { "enum": ["success", "failed", "skipped", "conflict"] },
+        "last_sync_error": { "type": ["string", "null"] }
+      }
+    },
+    "folderRef": {
+      "type": "object",
+      "description": "A discovered Drive folder — the folder-id map pattern used by folders[] (outbound) and subfolders[] (inbound).",
+      "properties": {
+        "drive_folder_id": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

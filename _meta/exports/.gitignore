@@ -1,0 +1,6 @@
+# OKF (and future) export bundles are DERIVED artifacts produced by
+# _meta/scripts/export-okf.py. The KB repo is the source of truth; regenerate
+# on demand. Do not commit the generated bundle.
+*
+!.gitignore
+!README.md

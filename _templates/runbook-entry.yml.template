@@ -1,0 +1,13 @@
+# MANIFEST RUNBOOK ENTRY TEMPLATE
+# Append entry này vào runbooks: array trong _meta/manifest.yml
+# Sau khi append, chạy: ./_meta/scripts/validate-manifest.sh
+
+- id: RB-{{NNN}}
+  title: "{{ONE_LINE_TITLE}}"
+  file: "runbooks/RB-{{NNN}}-{{slug}}.md"
+  severity: {{SEVERITY}}             # sev1 | sev2 | sev3 | sev4 | informational
+  trigger: "{{ALERT_NAME_OR_SYMPTOM}}"
+  owner_service: {{SERVICE_ID}}
+  related_alerts:                    # alert ids in _meta/manifest.yml#observability.alerts
+    - "{{ALERT_ID}}"
+  related_integrations: []           # external system ids if applicable

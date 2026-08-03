@@ -1,0 +1,42 @@
+{
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/products/api/v1/items",
+      "handler": "getAll",
+      "file": "src/app/products.service.ts",
+      "permission": null
+    },
+    {
+      "method": "POST",
+      "path": "/products/api/v1/items",
+      "handler": "create",
+      "file": "src/app/products.service.ts",
+      "permission": null
+    }
+  ],
+  "workers": [],
+  "permissions": [
+    "dashboard.read",
+    "home.view"
+  ],
+  "rpc_methods": [],
+  "web_routes": [
+    {
+      "path": "/",
+      "component": "HomeComponent",
+      "file": "src/app/app-routing.module.ts"
+    },
+    {
+      "path": "dashboard",
+      "component": "DashboardComponent",
+      "file": "src/app/app-routing.module.ts"
+    },
+    {
+      "path": "reports",
+      "component": "lazy",
+      "file": "src/app/app-routing.module.ts"
+    }
+  ],
+  "state_modules": []
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "knowledge-base/drive-sync.schema.json",
+  "title": "Knowledge → Drive Sync Config",
+  "description": "Config cho one-way sync knowledge files lên Google Drive cho PM/BA.",
+  "type": "object",
+  "required": ["version", "drive_root", "folders", "mappings", "policy"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "last_updated": { "type": "string", "format": "date" },
+    "maintained_by": { "type": "string" },
+    "drive_root": {
+      "type": "object",
+      "required": ["parent_id", "subfolder_name"],
+      "additionalProperties": false,
+      "properties": {
+        "parent_id": {
+          "type": "string",
+          "description": "Drive folder ID — must be inside ALLOWED_ROOT (see CLAUDE.local.md § Google Drive MCP)"
+        },
+        "subfolder_name": { "type": "string" },
+        "subfolder_id": { "type": ["string", "null"] }
+      }
+    },
+    "folders": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/folder" },
+      "minItems": 1
+    },
+    "mappings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mapping" },
+      "minItems": 1
+    },
+    "excluded": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/excluded" }
+    },
+    "policy": { "$ref": "#/$defs/policy" },
+    "audience_definitions": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/audienceDef" }
+    }
+  },
+  "$defs": {
+    "folder": {
+      "type": "object",
+      "required": ["name", "audience"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[0-9]{2}-[a-z][a-z0-9-]*$",
+          "description": "kebab-case with NN- prefix for ordering"
+        },
+        "description": { "type": "string" },
+        "audience": { "enum": ["ba", "pm", "both"] },
+        "drive_folder_id": { "type": ["string", "null"] }
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "required": ["source", "drive_folder", "drive_file_name", "audience", "include"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Path relative to knowledge root (vd: diagrams/auth.md)"
+        },
+        "drive_folder": {
+          "type": "string",
+          "description": "Must match a folder.name above"
+        },
+        "drive_file_name": { "type": "string" },
+        "audience": { "enum": ["ba", "pm", "both"] },
+        "include": { "type": "boolean" },
+        "description": { "type": "string" }
+      }
+    },
+    "excluded": {
+      "type": "object",
+      "required": ["source", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "required": ["direction", "upload_format"],
+      "additionalProperties": false,
+      "properties": {
+        "direction": { "enum": ["knowledge-to-drive", "drive-to-knowledge", "two-way"] },
+        "trigger": {
+          "type": "array",
+          "items": { "enum": ["content_hash_changed", "manifest_changed", "schedule"] }
+        },
+        "upload_format": { "enum": ["markdown", "google-doc", "pdf"] },
+        "upload_mime_type": { "type": "string" },
+        "preserve_extension": { "type": "boolean" },
+        "on_drive_modified": { "enum": ["ignore", "warn", "block"] },
+        "conflict_strategy": { "enum": ["knowledge-wins", "drive-wins", "manual"] },
+        "delete_orphan_drive_files": { "type": "boolean" },
+        "notify_on_sync": { "type": "boolean" },
+        "schedule": {
+          "type": "object",
+          "properties": {
+            "cron": { "type": "string" },
+            "enabled": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "audienceDef": {
+      "type": "object",
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string" },
+        "color_tag": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

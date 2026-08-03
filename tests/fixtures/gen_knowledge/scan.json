@@ -1,0 +1,61 @@
+{
+  "services": {
+    "orders": {
+      "source_commit": "deadbeef",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v1/orders",
+          "handler": "OrdersController.List",
+          "permission": "orders.read",
+          "file": "src/Controllers/OrdersController.cs"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/orders",
+          "handler": "OrdersController.Create",
+          "permission": null,
+          "file": "src/Controllers/OrdersController.cs"
+        }
+      ],
+      "rpc_methods": [
+        {
+          "direction": "server",
+          "service": "OrderRpc",
+          "method": "GetOrder",
+          "file": "src/Grpc/OrderRpc.cs"
+        }
+      ],
+      "workers": [
+        {
+          "name": "ExpireStaleOrders",
+          "schedule": "0 */5 * * *",
+          "file": "src/Workers/ExpireStaleOrders.cs"
+        },
+        {
+          "name": "AdhocReconcile",
+          "schedule": null,
+          "file": "src/Workers/AdhocReconcile.cs"
+        }
+      ],
+      "permissions": ["orders.read", "orders.write"],
+      "web_routes": [],
+      "state_modules": []
+    },
+    "webui": {
+      "source_commit": "cafef00d",
+      "endpoints": [],
+      "rpc_methods": [],
+      "workers": [],
+      "permissions": [],
+      "web_routes": [
+        {
+          "path": "/orders",
+          "component": "OrdersPage",
+          "file": "src/App.tsx"
+        }
+      ],
+      "state_modules": ["ordersSlice"]
+    }
+  }
+}

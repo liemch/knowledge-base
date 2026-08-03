@@ -1,0 +1,40 @@
+<!--
+  ACCEPTANCE CRITERIA TEMPLATE — chỉ AC, dùng khi bổ sung cho REQ đã có
+  Copy block bên dưới + append vào section "Acceptance Criteria" của REQ-xxxx.md
+  Hoặc tạo file riêng: backlog/{{REQ_ID}}-acceptance-criteria-supplement.md
+-->
+
+### AC-{{AC_NUMBER}} — {{AC_NAME}}
+
+> **Type:** `happy-path` | `negative` | `edge-case` | `permission` | `performance` | `accessibility`
+> **Priority:** `must` | `should` | `nice-to-have`
+> **Verifiability:** `auto-test` | `manual-test` | `inspection`
+
+**Given** {{PRECONDITION}}
+
+**When** {{ACTION}}
+
+**Then** {{EXPECTED_OUTCOME}}
+
+**And** {{ADDITIONAL_EXPECTATION_OPTIONAL}}
+
+#### Test data
+
+| Field | Value | Note |
+|-------|-------|------|
+| {{FIELD}} | {{VALUE}} | {{NOTE}} |
+
+#### Verification steps (manual)
+
+1. {{STEP_1}}
+2. {{STEP_2}}
+
+#### Auto-test mapping
+
+- Test type: `unit` | `integration` | `e2e`
+- Test file: `{{TEST_FILE_PATH}}` (dev fill khi implement)
+- Test name: `{{TEST_NAME}}`
+
+---
+
+<!-- Multiple AC: lặp lại block trên cho từng AC -->

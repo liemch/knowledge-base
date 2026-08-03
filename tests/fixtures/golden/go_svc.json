@@ -1,0 +1,44 @@
+{
+  "endpoints": [
+    {
+      "method": "DELETE",
+      "path": "/products/{id}",
+      "handler": "deleteProduct",
+      "file": "main.go",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/products",
+      "handler": "listProducts",
+      "file": "main.go",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/products/{id}",
+      "handler": "getProduct",
+      "file": "main.go",
+      "permission": null
+    },
+    {
+      "method": "POST",
+      "path": "/products",
+      "handler": "createProduct",
+      "file": "main.go",
+      "permission": null
+    },
+    {
+      "method": "PUT",
+      "path": "/products/{id}",
+      "handler": "updateProduct",
+      "file": "main.go",
+      "permission": null
+    }
+  ],
+  "workers": [],
+  "permissions": [],
+  "rpc_methods": [],
+  "web_routes": [],
+  "state_modules": []
+}

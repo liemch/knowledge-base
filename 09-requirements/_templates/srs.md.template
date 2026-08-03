@@ -1,0 +1,194 @@
+<!--
+  SRS TEMPLATE — Software Requirement Specification (feature-level)
+  Copy thành: backlog/{{REQ_ID}}-{{SLUG}}.md
+  Fill mọi placeholder {{...}}. Field optional: viết null hoặc bỏ trống.
+  Validator: _meta/scripts/validate-requirements.sh (Phase R2)
+-->
+
+---
+id: "{{REQ_ID}}"
+title: "{{TITLE}}"
+type: "srs"
+status: "{{STATUS}}"
+priority: "{{PRIORITY}}"
+target_service: "{{TARGET_SERVICE}}"
+bounded_context: "{{BOUNDED_CONTEXT}}"
+author: "{{AUTHOR}}"
+reviewers: []
+created: "{{DATE}}"
+updated: "{{DATE}}"
+sprint: "{{SPRINT}}"
+supersedes: null              # REQ-xxxx nếu thay thế REQ cũ
+superseded_by: null           # auto-fill khi có REQ mới supersede
+related_requirements:         # link REQ khác có liên quan (không phải parent/child)
+  - null
+parent_epic: null             # REQ EPIC cha (nếu có)
+business_rules:               # BR-xxx tham chiếu
+  - null
+source_docs:                  # link Drive docx/xlsx gốc (nếu sync từ inbound)
+  - null
+acceptance_criteria_count: 0  # auto-validated từ section "Acceptance Criteria"
+---
+
+# {{REQ_ID}} — {{TITLE}}
+
+## 1. Tóm tắt (Summary)
+
+> 2-3 câu mô tả ngắn gọn. Người đọc lướt qua phải hiểu ngay.
+
+{{SUMMARY}}
+
+## 2. Bối cảnh & Lý do (Context & Rationale)
+
+### 2.1 Tình trạng hiện tại
+
+{{CURRENT_STATE}}
+
+### 2.2 Vấn đề / Cơ hội
+
+{{PROBLEM_OR_OPPORTUNITY}}
+
+### 2.3 Mục tiêu nghiệp vụ
+
+- {{BUSINESS_GOAL_1}}
+- {{BUSINESS_GOAL_2}}
+
+### 2.4 Phạm vi (In scope / Out of scope)
+
+**In scope:**
+- {{IN_SCOPE_1}}
+
+**Out of scope:**
+- {{OUT_OF_SCOPE_1}}
+
+## 3. Các bên liên quan (Stakeholders)
+
+| Vai trò | Người | Trách nhiệm |
+|---------|-------|-------------|
+| Business owner | {{OWNER_NAME}} | Đưa quyết định cuối |
+| End user | {{USER_GROUP}} | Sử dụng feature |
+| Tech lead | {{TECH_LEAD}} | Quyết định kiến trúc |
+| QA lead | {{QA_LEAD}} | Test plan |
+
+## 4. Mô tả chức năng (Functional Requirements)
+
+### 4.1 Actor + use case chính
+
+- **Actor chính:** {{PRIMARY_ACTOR}}
+- **Mục tiêu:** {{GOAL}}
+- **Trigger:** {{TRIGGER}}
+
+### 4.2 Luồng chính (Main flow)
+
+1. {{STEP_1}}
+2. {{STEP_2}}
+3. {{STEP_3}}
+
+### 4.3 Luồng phụ (Alternative flows)
+
+**Alt-1:** {{ALT_CONDITION}}
+1. {{ALT_STEP_1}}
+
+### 4.4 Luồng ngoại lệ (Exception flows)
+
+**Ex-1:** {{EXCEPTION_CONDITION}}
+- Xử lý: {{EXCEPTION_HANDLING}}
+
+## 5. Tiêu chí chấp nhận (Acceptance Criteria)
+
+> Mỗi AC phải Given/When/Then, đo đếm được. Agent sẽ map mỗi AC sang ≥ 1 test case.
+
+### AC-001 — {{AC_NAME_1}}
+
+**Given** {{GIVEN_1}}
+**When** {{WHEN_1}}
+**Then** {{THEN_1}}
+
+### AC-002 — {{AC_NAME_2}}
+
+**Given** {{GIVEN_2}}
+**When** {{WHEN_2}}
+**Then** {{THEN_2}}
+
+## 6. Yêu cầu phi chức năng (Non-functional)
+
+| Loại | Chỉ số | Threshold |
+|------|--------|-----------|
+| Performance | {{PERF_METRIC}} | {{PERF_TARGET}} |
+| Security | {{SEC_CONCERN}} | {{SEC_REQUIREMENT}} |
+| Accessibility | {{A11Y}} | {{A11Y_LEVEL}} |
+| Audit/Log | {{AUDIT}} | {{AUDIT_RETENTION}} |
+
+## 7. Dữ liệu (Data)
+
+### 7.1 Entity / DTO mới
+
+- `{{NEW_ENTITY}}` — {{ENTITY_DESCRIPTION}}
+
+### 7.2 Field thay đổi trên entity cũ
+
+| Entity | Field | Kiểu | Bắt buộc | Mô tả |
+|--------|-------|------|----------|-------|
+| {{ENTITY}} | {{FIELD}} | {{TYPE}} | {{REQUIRED}} | {{FIELD_DESC}} |
+
+### 7.3 Mẫu input/output
+
+```json
+// Request
+{
+  "{{FIELD}}": "{{VALUE}}"
+}
+
+// Response
+{
+  "{{FIELD}}": "{{VALUE}}"
+}
+```
+
+## 8. UI / UX (nếu có)
+
+- Wireframe / mockup: {{LINK_TO_FIGMA_OR_DRIVE}}
+- Page / route: `{{ROUTE_PATH}}`
+- Component cần mới: {{NEW_COMPONENTS}}
+
+## 9. Tích hợp & phụ thuộc (Integration & Dependencies)
+
+### 9.1 Service nội bộ
+
+- gRPC: {{INTERNAL_GRPC_CALLS}}
+- HTTP gateway: {{GATEWAY_ROUTES_AFFECTED}}
+
+### 9.2 Hệ thống ngoài
+
+- {{EXTERNAL_SYSTEM}} — {{INTEGRATION_TYPE}}
+
+### 9.3 Permission cần mới
+
+- `{{PERMISSION_KEY}}` — {{PERMISSION_DESCRIPTION}}
+
+## 10. Rủi ro & Giả định
+
+| ID | Rủi ro | Tác động | Mitigation |
+|----|--------|----------|------------|
+| R1 | {{RISK_1}} | {{IMPACT_1}} | {{MITIGATION_1}} |
+
+**Giả định:**
+- {{ASSUMPTION_1}}
+
+## 11. Business rules tham chiếu
+
+- [[BR-{{BR_ID_1}}]] — {{BR_NAME_1}}
+- [[BR-{{BR_ID_2}}]] — {{BR_NAME_2}}
+
+## 12. Câu hỏi mở (Open questions)
+
+- [ ] {{QUESTION_1}} (assignee: {{ASSIGNEE}})
+- [ ] {{QUESTION_2}}
+
+## 13. Lịch sử thay đổi
+
+> Cột `Workdoc / PR` trỏ về `workdocs/<task>/` hoặc link PR đã merge thay đổi REQ này (Sync Gate). Để `—` nếu là draft khởi tạo chưa có task.
+
+| Date | Author | Change | Workdoc / PR |
+|------|--------|--------|--------------|
+| {{DATE}} | {{AUTHOR}} | Initial draft | {{WORKDOC_OR_PR}} |

@@ -1,0 +1,35 @@
+{
+  "_comment": "Runtime state for the inbound Drive sync. Agents update this automatically — do NOT hand-edit. Schema: ./inbound-state.schema.json",
+  "_schema_version": "1.0.0",
+  "last_full_sync_at": null,
+  "last_full_sync_status": null,
+  "inbound_folder_id": null,
+  "subfolders": {
+    "00-backlog": {
+      "drive_folder_id": null,
+      "last_scanned_at": null,
+      "skip_sync": false
+    },
+    "01-business-rules": {
+      "drive_folder_id": null,
+      "last_scanned_at": null,
+      "skip_sync": false
+    },
+    "02-archived": {
+      "drive_folder_id": null,
+      "last_scanned_at": null,
+      "skip_sync": true
+    },
+    "99-drafts": {
+      "drive_folder_id": null,
+      "last_scanned_at": null,
+      "skip_sync": true
+    }
+  },
+  "files": {},
+  "stats": {
+    "total_imports": 0,
+    "total_conflicts": 0,
+    "total_failed": 0
+  }
+}

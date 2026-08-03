@@ -1,0 +1,239 @@
+# Inbound Sync Configuration — Google Drive → Knowledge (IN-bound)
+#
+# Mục đích: Fetch docx/xlsx PM/BA viết trên Drive → convert markdown → import vào 09-requirements/
+#
+# Chiều: ONE-WAY (Drive → knowledge). Đối xứng với _sync/drive/outbound/drive-sync.yml.
+#
+# Schema validation: _sync/drive/inbound/inbound-map.schema.json
+# State tracker:     _sync/drive/inbound/state/inbound-state.json
+# Runbook:           _sync/drive/inbound/RUNBOOK.md
+#
+# Quy tắc:
+# - inbound_folder_id phải nằm dưới ALLOWED_ROOT
+# - filename pattern bắt buộc: ^(REQ-\d{4}|BR-\d{3})[ _\-].*\.(docx|xlsx)$
+# - Conflict resolution: drive-wins cho REQ draft/reviewing, manual cho approved+
+
+version: "0.1.0"
+last_updated: "{{DATE}}"
+maintained_by: "{{OWNER_EMAIL}}"
+
+# ──────────────────────────────────────────────────────────────────
+# 1. DRIVE ROOT — source folder on Drive
+# ──────────────────────────────────────────────────────────────────
+drive_root:
+  # The ALLOWED_ROOT folder ID, configured per developer in CLAUDE.local.md.
+  parent_id: "{{DRIVE_PARENT_FOLDER_ID}}"
+
+  # Tên subfolder inbound (PM/BA tạo + manage)
+  inbound_folder_name: "requirements-from-ba"
+
+  # Sau lần verify đầu tiên, fill id vào đây:
+  inbound_folder_id: null  # auto-fill khi RUNBOOK §2.1 chạy lần đầu
+
+  # Sub-subfolder structure (PM/BA tạo theo convention)
+  subfolders:
+    - name: "00-backlog"
+      description: "Requirements draft & approved — file dạng REQ-NNNN-*.docx/xlsx"
+      target_repo_folder: "09-requirements/backlog"
+      drive_folder_id: null
+
+    - name: "01-business-rules"
+      description: "Business rules tách rời — file dạng BR-NNN-*.docx"
+      target_repo_folder: "09-requirements/business-rules"
+      drive_folder_id: null
+
+    - name: "02-archived"
+      description: "Requirements đã archive — không sync ngược"
+      target_repo_folder: null  # bỏ qua khi sync
+      drive_folder_id: null
+      skip_sync: true
+
+    - name: "99-drafts"
+      description: "Drafts của PM/BA — chưa muốn sync"
+      target_repo_folder: null
+      drive_folder_id: null
+      skip_sync: true
+
+# ──────────────────────────────────────────────────────────────────
+# 2. FILE PATTERNS — regex match filename
+# ──────────────────────────────────────────────────────────────────
+file_patterns:
+  - pattern: '^REQ-(?P<id>\d{4})[ _\-](?P<slug>.+?)\.docx$'
+    type: "requirement"
+    template_hint: "srs"          # default; agent có thể override theo heading H2
+    target_subfolder: "00-backlog"
+    target_filename: "REQ-{id}-{slug}.md"
+
+  - pattern: '^REQ-(?P<id>\d{4})[ _\-](?P<slug>.+?)\.xlsx$'
+    type: "requirement"
+    template_hint: "srs"
+    target_subfolder: "00-backlog"
+    target_filename: "REQ-{id}-{slug}.md"
+
+  - pattern: '^BR-(?P<id>\d{3})[ _\-](?P<slug>.+?)\.docx$'
+    type: "business-rule"
+    template_hint: "business-rule"
+    target_subfolder: "01-business-rules"
+    target_filename: "BR-{id}-{slug}.md"
+
+  - pattern: '^US-(?P<id>\d{4})[ _\-](?P<slug>.+?)\.docx$'
+    type: "user-story"
+    template_hint: "user-story"
+    target_subfolder: "00-backlog"
+    target_filename: "REQ-{id}-{slug}.md"  # US ánh xạ về REQ-ID space cùng
+
+  - pattern: '^UC-(?P<id>\d{4})[ _\-](?P<slug>.+?)\.docx$'
+    type: "use-case"
+    template_hint: "use-case"
+    target_subfolder: "00-backlog"
+    target_filename: "REQ-{id}-{slug}.md"
+
+# ──────────────────────────────────────────────────────────────────
+# 3. CONVERSION POLICY
+# ──────────────────────────────────────────────────────────────────
+conversion:
+  docx:
+    tool: "pandoc"
+    args:
+      - "--from=docx"
+      - "--to=gfm"  # GitHub-Flavored Markdown
+      - "--wrap=preserve"
+      - "--extract-media=/tmp/inbound/media"
+    on_error: "fail-and-report"
+
+  xlsx:
+    tool: "python3"
+    script: "_sync/drive/inbound/scripts/xlsx-to-md.py"
+    default_sheet_strategy: "all"  # convert hết các sheet, mỗi sheet 1 section
+    frontmatter_sheet_name: "Frontmatter"  # nếu sheet này tồn tại → read key/value
+
+  frontmatter_extraction:
+    parse_filename: true            # extract id, slug, type từ filename
+    parse_h1: true                  # H1 → title
+    parse_section_status: true      # heading "Status: ..." → status
+    parse_section_priority: true
+    parse_section_target_service: true
+    parse_section_reviewers: true
+    default_status: "draft"
+    default_priority: "medium"
+    default_author_from: "drive-owner"  # owner email của Drive file → frontmatter.author
+    warn_on_unfilled: true
+
+# ──────────────────────────────────────────────────────────────────
+# 4. CONFLICT POLICY
+# ──────────────────────────────────────────────────────────────────
+conflict_policy:
+  # Tổng quan: 5 scenario A/B/C/D/E — chi tiết ở README.md §7
+
+  # Khi repo file chưa tồn tại
+  on_new_file: "create"             # tạo file mới + add vào PR
+
+  # Khi Drive mới hơn repo + repo chưa bị edit
+  on_drive_newer_clean: "overwrite" # overwrite repo file
+
+  # Khi cả Drive + repo đều đã edit
+  on_both_modified: "save-to-pending-conflicts"
+  pending_conflicts_path: "09-requirements/backlog/.pending-conflicts/"
+
+  # Khi REQ đã ở status implementation
+  on_implementation_locked:
+    statuses_locked: ["approved", "in-development", "done", "verified"]
+    action: "save-to-pending-conflicts"
+    reason: "REQ đã link manifest — phải tạo change request supersede thay vì sửa trực tiếp"
+
+  # Khi Drive xóa file
+  on_drive_deleted: "warn-only"     # không xóa repo file
+  delete_orphan_repo_files: false
+
+  # Auto-merge?
+  auto_merge: false                 # TUYỆT ĐỐI không. Luôn PR.
+
+# ──────────────────────────────────────────────────────────────────
+# 5. PR / BRANCH POLICY
+# ──────────────────────────────────────────────────────────────────
+pr_policy:
+  branch_prefix: "inbound-sync/"
+  branch_pattern: "inbound-sync/{date:YYYYMMDD-HHMM}"
+  commit_message_template: |
+    inbound(drive): sync {n_files} requirement(s) từ Drive
+
+    - Created: {created_list}
+    - Updated: {updated_list}
+    - Conflicts: {conflict_list}
+
+    Source: {{DRIVE_PARENT_FOLDER}}/requirements-from-ba/
+
+  pr_title_template: "inbound: sync {n_files} requirement(s) từ Drive ({date})"
+  add_reviewers:
+    - "{{REVIEWER_EMAIL}}"  # PM
+  add_labels:
+    - "docs/requirements"
+    - "inbound-sync"
+
+# ──────────────────────────────────────────────────────────────────
+# 6. SCHEDULE (Phase I6)
+# ──────────────────────────────────────────────────────────────────
+schedule:
+  enabled: false               # Phase 1: manual
+  cron: "0 8 * * 1-5"          # Phase I6: mỗi workday 8am
+  notification:
+    on_conflict: "comment-on-pr"
+    on_success: "summary-comment"
+    on_failure: "alert-user"
+
+# ──────────────────────────────────────────────────────────────────
+# 7. EXTRACTION HINTS — heuristic detect template type
+# ──────────────────────────────────────────────────────────────────
+template_detection:
+  # Order matters — agent thử từ trên xuống, match đầu tiên thắng
+  rules:
+    - if_filename_starts_with: "BR-"
+      template: "business-rule"
+
+    - if_filename_starts_with: "UC-"
+      template: "use-case"
+
+    - if_filename_starts_with: "US-"
+      template: "user-story"
+
+    - if_h1_contains_any: ["Use Case", "Actor", "Tác nhân"]
+      template: "use-case"
+
+    - if_h1_contains_any: ["User Story", "As a"]
+      template: "user-story"
+
+    - if_section_count_gte: 8
+      template: "srs"
+
+    - default: "srs"
+
+# ──────────────────────────────────────────────────────────────────
+# 8. VALIDATION
+# ──────────────────────────────────────────────────────────────────
+validation:
+  required_frontmatter_fields:
+    - id
+    - title
+    - type
+    - status
+    - target_service
+    - author
+    - created
+
+  required_sections:
+    srs:
+      - "Tóm tắt"
+      - "Acceptance Criteria"
+    user-story:
+      - "Story"
+      - "Acceptance Criteria"
+    use-case:
+      - "Actors"
+      - "Main flow"
+      - "Acceptance criteria"
+    business-rule:
+      - "Phát biểu"
+      - "Logic chi tiết"
+
+  warn_if_missing: true
+  fail_if_missing: false   # cảnh báo thôi, vẫn import — dev/PM fix qua PR

@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "knowledge-base/manifest.schema.json",
+  "title": "Knowledge Manifest",
+  "description": "Machine-readable index of a knowledge base. An agent reads this file to map a feature to the knowledge files that describe it.",
+  "type": "object",
+  "required": ["version", "last_updated", "services", "bounded_contexts", "features"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semver of the manifest schema."
+    },
+    "last_updated": {
+      "type": "string",
+      "format": "date",
+      "description": "Last-updated date (YYYY-MM-DD)."
+    },
+    "maintained_by": {
+      "type": "string"
+    },
+    "project": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "diagrams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file"],
+        "additionalProperties": false,
+        "properties": {
+          "file": { "type": "string" },
+          "title": { "type": "string" },
+          "related_features": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/service" },
+      "minItems": 1
+    },
+    "bounded_contexts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/boundedContext" }
+    },
+    "features": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/feature" }
+    },
+    "external_dependencies": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/externalDependency" }
+    },
+    "cross_cutting": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "purpose"],
+        "properties": {
+          "file": { "type": "string" },
+          "purpose": { "type": "string" }
+        }
+      }
+    },
+    "adrs": {
+      "type": "array",
+      "description": "Architecture Decision Records. One entry per ADR file in 10-adr/.",
+      "items": { "$ref": "#/$defs/adr" }
+    },
+    "runbooks": {
+      "type": "array",
+      "description": "Operational runbooks. One entry per file in runbooks/.",
+      "items": { "$ref": "#/$defs/runbook" }
+    },
+    "observability": {
+      "type": "object",
+      "description": "SLOs, dashboards, alerts referenced from 11-observability.md.",
+      "additionalProperties": false,
+      "properties": {
+        "slos": { "type": "array", "items": { "$ref": "#/$defs/slo" } },
+        "dashboards": { "type": "array", "items": { "$ref": "#/$defs/dashboard" } },
+        "alerts": { "type": "array", "items": { "$ref": "#/$defs/alert" } }
+      }
+    },
+    "data_entities": {
+      "type": "array",
+      "description": "Tables / collections referenced from 13-data-dictionary.md. One entry per table.",
+      "items": { "$ref": "#/$defs/dataEntity" }
+    },
+    "events": {
+      "type": "array",
+      "description": "Async events / topics referenced from 14-events.md. One entry per topic.",
+      "items": { "$ref": "#/$defs/event" }
+    }
+  },
+  "$defs": {
+    "service": {
+      "type": "object",
+      "required": ["id", "repo", "runtime"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "repo": { "type": "string" },
+        "runtime": { "type": "string" },
+        "abp_version": { "type": "string" },
+        "db_schema": { "type": "string" },
+        "mongodb": { "type": "boolean" },
+        "http_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "grpc_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "route_prefix": { "type": "string" },
+        "knowledge_files": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "grpc_role": {
+          "type": "string",
+          "enum": ["server", "client-only", "both", "server-and-client", "none"]
+        },
+        "grpc_methods_exposed": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "grpc_clients": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "boundedContext": {
+      "type": "object",
+      "required": ["id", "owner_service"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "owner_service": { "type": "string" },
+        "description": { "type": "string" },
+        "storage": { "type": "string", "enum": ["sql", "mongodb", "redis", "mixed", "other"] },
+        "aggregates": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "knowledge_files": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "knowledge_anchors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/knowledgeAnchor" }
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["id", "bounded_context", "owner_service"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]*$",
+          "description": "kebab-case, dot-separated (e.g. ticket.evaluate)"
+        },
+        "bounded_context": { "type": "string" },
+        "owner_service": { "type": "string" },
+        "description": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["http-api", "grpc", "background-worker", "event-handler", "ui", "ui-component"]
+        },
+        "schedule": {
+          "type": "string",
+          "description": "Cron expression or 'monthly'/'daily' shorthand"
+        },
+        "endpoints": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "HTTP method + path, or 'gRPC Service.Method'"
+        },
+        "permissions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "side_effects": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "external_dependencies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "knowledge_anchors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/knowledgeAnchor" }
+        },
+        "requirement_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(REQ|BR|US|UC|NFR)-\\d{3,4}$"
+          },
+          "description": "Feature ↔ requirement link from 09-requirements/. Format: REQ-NNNN, BR-NNN, US-NNNN, UC-NNNN, NFR-NNN."
+        },
+        "api_version": {
+          "type": "string",
+          "pattern": "^v\\d+$",
+          "description": "API version this feature's endpoints belong to (e.g. 'v1'). Declarative — set by the author, NOT derived by the scanner. Lets 12-api-catalog group endpoints by version and flags backward-compat scope on change."
+        },
+        "cross_service_dependencies": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "description": "Service ids (besides owner_service) this feature also reads/writes/calls. The declarative cross-service impact edge answering 'if I change service X, which features break?'. NOT derived by the scanner — authored and user-reviewed like the rest of the feature entry."
+        }
+      }
+    },
+    "knowledgeAnchor": {
+      "type": "object",
+      "required": ["file", "anchor"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Path relative to the knowledge root (e.g. diagrams/auth.md)"
+        },
+        "anchor": {
+          "type": "string",
+          "description": "Anchor ID (e.g. diagram-login-password) — must match a BEGIN/END marker in the referenced file."
+        }
+      }
+    },
+    "adr": {
+      "type": "object",
+      "required": ["id", "title", "status", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ADR-\\d{4}$",
+          "description": "ADR-NNNN — monotonically increasing, never reused."
+        },
+        "title": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["proposed", "accepted", "rejected", "superseded", "deprecated"]
+        },
+        "file": { "type": "string", "description": "Path to the ADR markdown file (e.g. 10-adr/ADR-0001-use-grpc-internally.md)" },
+        "date": { "type": "string", "format": "date" },
+        "supersedes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^ADR-\\d{4}$" }
+        },
+        "superseded_by": {
+          "type": "string",
+          "pattern": "^ADR-\\d{4}$"
+        },
+        "related_services": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Service ids whose architecture this decision affects."
+        },
+        "related_features": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "runbook": {
+      "type": "object",
+      "required": ["id", "title", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^RB-\\d{3,4}$",
+          "description": "RB-NNN — operational runbook id."
+        },
+        "title": { "type": "string" },
+        "file": { "type": "string" },
+        "severity": {
+          "type": "string",
+          "enum": ["sev1", "sev2", "sev3", "sev4", "informational"]
+        },
+        "trigger": {
+          "type": "string",
+          "description": "Symptom or alert that opens this runbook (e.g. 'auth-service 5xx rate > 1%')."
+        },
+        "owner_service": { "type": "string" },
+        "related_alerts": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "related_integrations": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "slo": {
+      "type": "object",
+      "required": ["id", "service", "metric", "objective"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^SLO-\\d{3}$" },
+        "service": { "type": "string", "description": "Owning service id." },
+        "metric": {
+          "type": "string",
+          "description": "What is measured (e.g. 'http_request_latency_p95', 'login_success_rate')."
+        },
+        "objective": {
+          "type": "string",
+          "description": "Target expressed against a window (e.g. 'p95 < 300 ms over 30 days')."
+        },
+        "error_budget": {
+          "type": "string",
+          "description": "Budget derived from the objective (e.g. '0.1% bad requests / 30 days')."
+        },
+        "related_alerts": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "anchor": {
+          "type": "string",
+          "description": "Anchor inside 11-observability.md (e.g. slo-auth-login-latency)."
+        }
+      }
+    },
+    "dashboard": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "service": { "type": "string" },
+        "purpose": { "type": "string" }
+      }
+    },
+    "alert": {
+      "type": "object",
+      "required": ["id", "name", "severity"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "severity": {
+          "type": "string",
+          "enum": ["sev1", "sev2", "sev3", "sev4", "informational"]
+        },
+        "expression": { "type": "string", "description": "PromQL / equivalent." },
+        "runbook": { "type": "string", "description": "Runbook id (RB-NNN) routed by this alert." },
+        "service": { "type": "string" }
+      }
+    },
+    "dataEntity": {
+      "type": "object",
+      "required": ["id", "service", "schema"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Logical name (e.g. 'orders.order')."
+        },
+        "service": { "type": "string" },
+        "schema": { "type": "string", "description": "DB schema / namespace." },
+        "table": { "type": "string" },
+        "kind": {
+          "type": "string",
+          "enum": ["table", "view", "collection", "stream", "kv"]
+        },
+        "data_class": {
+          "type": "string",
+          "enum": ["public", "internal", "confidential", "restricted"],
+          "description": "Mirrors classes in 07-security-permissions.md §6."
+        },
+        "pii": {
+          "type": "boolean",
+          "description": "True if this entity stores PII. PII columns are enumerated in the markdown."
+        },
+        "anchor": {
+          "type": "string",
+          "description": "Anchor inside 13-data-dictionary.md (e.g. data-orders-order)."
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["id", "kind", "producer"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Topic / event name (e.g. 'order.approved')."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["domain-event", "integration-event", "command", "notification"]
+        },
+        "producer": { "type": "string", "description": "Service id that publishes the event." },
+        "consumers": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "transport": {
+          "type": "string",
+          "description": "Bus / broker (e.g. 'kafka:orders', 'rabbitmq:notifications')."
+        },
+        "schema": {
+          "type": "string",
+          "description": "Path to the schema file (Avro/JSON Schema/Protobuf)."
+        },
+        "anchor": {
+          "type": "string",
+          "description": "Anchor inside 14-events.md (e.g. event-order-approved)."
+        }
+      }
+    },
+    "externalDependency": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["oauth2", "rest-api", "sdk", "smtp", "event-bus", "secret-manager"]
+        },
+        "class": {
+          "type": "string",
+          "enum": ["smtp", "rest-api", "grpc", "webhook", "message-broker", "identity-provider", "object-storage", "sdk", "oauth2", "secret-manager", "push-notification", "search", "other"]
+        },
+        "description": { "type": "string" },
+        "used_by": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "knowledge_files": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "knowledge_anchors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/knowledgeAnchor" }
+        }
+      }
+    }
+  }
+}

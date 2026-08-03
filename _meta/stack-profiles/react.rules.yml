@@ -1,0 +1,17 @@
+# Path-scoped convention rules for the React stack.
+# gen-repo-skills.py emits each entry as <repo>/.claude/rules/<name>.md with `paths:`
+# frontmatter, so the rule loads only when the agent touches a matching file — cheaper
+# and better-timed than convention prose in CLAUDE.md (which loads every session).
+# Source of truth for the canonical "how to build / layout" stays in react.md.
+rules:
+  - name: react-components
+    paths: ["src/components/**/*.tsx", "src/features/**/*.tsx", "src/pages/**/*.tsx"]
+    body: |
+      - Function components + hooks; one component per file, PascalCase filename.
+      - Do not `fetch` ad-hoc in components — go through the shared API client / query hooks (`src/api/**`, `src/hooks/use*.ts`).
+      - Keep the route -> page -> feature -> component -> api layering; co-locate types with their feature.
+  - name: react-api
+    paths: ["src/api/**/*.ts", "src/services/**/*.ts", "src/hooks/use*.ts"]
+    body: |
+      - Centralize data access here; components consume these, never raw `fetch`/`axios` calls.
+      - Type request/response payloads; surface errors to the caller rather than swallowing them.

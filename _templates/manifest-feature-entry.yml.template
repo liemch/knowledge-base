@@ -1,0 +1,23 @@
+# MANIFEST FEATURE ENTRY TEMPLATE
+# Append entry này vào features: array trong _meta/manifest.yml
+# Sau khi append, chạy: ./_meta/scripts/validate-manifest.sh
+
+- id: {{FEATURE_ID}}                        # kebab-case, dot-separated (vd: ticket.evaluate)
+  bounded_context: {{BOUNDED_CONTEXT}}      # match với bounded_contexts[].id
+  owner_service: {{OWNER_SERVICE}}          # match với services[].id
+  description: "{{DESCRIPTION}}"
+  type: {{TYPE}}                            # http-api | grpc | background-worker | event-handler | ui | ui-component
+  # schedule: "{{CRON}}"                    # uncomment if type=background-worker
+  endpoints:
+    - {{HTTP_METHOD}} {{ROUTE_PATH}}
+  permissions:
+    - "{{PERMISSION}}"
+  side_effects:
+    - "{{SIDE_EFFECT_1}}"
+  # external_dependencies:                  # uncomment if has external deps
+  #   - {{EXTERNAL_DEP_ID}}
+  knowledge_anchors:
+    - file: services/{{OWNER_SERVICE}}.md
+      anchor: feature-{{FEATURE_ID}}
+    - file: diagrams/{{DIAGRAM_FILE}}.md
+      anchor: {{DIAGRAM_ANCHOR_ID}}

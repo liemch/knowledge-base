@@ -1,0 +1,19 @@
+# `_meta/scripts/` — Deterministic KB tooling (ENGINE)
+
+> **Responsibility:** every deterministic operation on the KB lives here — scan code, diff against the manifest, grade the KB, validate structure, export. Agents/skills orchestrate these scripts; they never re-implement the logic ad-hoc. Shared helpers live in the `kb_tools/` package at the repo root.
+
+| Script | Purpose | Called by |
+|--------|---------|-----------|
+| `scan-code.py` | Scan the source repo per `../config/scan-config.yml` → JSON inventory in `../snapshots/` | `/kb-generate`, `agents/scan-and-update.sh`, CI `kb:drift` |
+| `diff-manifest.py` | Diff the latest snapshot vs `../manifest.yml` → drift report | scan pipeline, CI `kb:drift` |
+| `add-anchors.py` | Insert/refresh auto-managed `<!-- BEGIN/END: scan-* -->` blocks in docs | scan pipeline |
+| `gen-knowledge.py` | Fill anchor blocks in service docs from a snapshot | scan pipeline |
+| `gen-repo-skills.py` | Generate per-repo stack-tuned dev skills from `../config/scan-config.yml` + `../stack-profiles/` | `/kb-generate` Bước 5.9 |
+| `kb-benchmark.py` | Panel A structural scorecard per `../benchmark/kb-expectations.yml` | `/kb-audit`, CI `kb:benchmark` |
+| `kb-sync-status.py` | Compare `../state/kb-sync-state.yml` vs source-repo HEAD → "is the KB stale?" | `/kb-generate`, `/kb-audit` |
+| `validate-manifest.sh` | Validate `../manifest.yml` against `../manifest.schema.json` + referential checks | every edit (CLAUDE.md §4), CI |
+| `manifest-patch.py` | Append/update/remove ONE entry in `../manifest.yml` by text-surgery (no full-file Read/Edit, comments preserved, schema-validated before write) | `kb-feature-task`, `kb-adr-author`, `kb-runbook-author`, `kb-generate`, `kb-init`, `kb-synthesize`, `kb-implement-from-req` |
+| `check-frontmatter.py` | Validate doc frontmatter conventions | CI, `/kb-review` |
+| `export-okf.py` | Export the KB as an OKF bundle into `../exports/` | CI `export-okf`, on demand |
+
+Run any script with `--help` for usage. All scripts resolve the KB root by walking up to the `CLAUDE.md` + `_meta/manifest.yml` sentinels (`kb_tools/roots.py`) — they work from any CWD.

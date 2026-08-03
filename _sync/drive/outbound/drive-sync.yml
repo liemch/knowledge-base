@@ -1,0 +1,174 @@
+# Drive Sync Configuration — Knowledge → Google Drive (OUT-bound)
+#
+# Purpose: Push business-friendly knowledge files to a Google Drive folder so
+#          PM / BA can read without git access.
+#
+# Direction: ONE-WAY (knowledge → Drive). Inbound (Drive → knowledge) lives in
+#            _sync/drive/inbound/.
+# Format:    Upload markdown (.md) as-is.
+# Schema:    _sync/drive/outbound/drive-sync.schema.json
+# State:     _sync/drive/outbound/state/sync-state.json  (auto-created / updated)
+# Runbook:   _sync/drive/outbound/RUNBOOK.md
+#
+# Rules:
+# - drive_root.parent_id must be inside the agent's ALLOWED_ROOT scope
+#   (configured per developer in CLAUDE.local.md).
+# - audience: "ba" | "pm" | "both" — filter for the human reader.
+# - sync_mode: "create-or-update" — if drive_file_id is null → create + save id;
+#              else → update content.
+
+version: "0.1.0"
+last_updated: "{{DATE}}"
+maintained_by: "{{OWNER_EMAIL}}"
+
+# ──────────────────────────────────────────────────────────────────
+# 1. DRIVE ROOT — top-level folder on Drive
+# ──────────────────────────────────────────────────────────────────
+drive_root:
+  # ID of the Drive folder the team has been granted edit access to.
+  parent_id: "{{DRIVE_PARENT_FOLDER_ID}}"
+  # Subfolder this scaffold will create on first sync.
+  subfolder_name: "knowledge-from-code"
+  # Populated after the first successful sync.
+  subfolder_id: null
+
+# ──────────────────────────────────────────────────────────────────
+# 2. FOLDER STRUCTURE — subfolders inside knowledge-from-code/
+# ──────────────────────────────────────────────────────────────────
+folders:
+  - name: "00-overview"
+    description: "Architecture overview, glossary, business domain — read first"
+    audience: "both"
+    drive_folder_id: null  # auto-fill on first sync
+
+  - name: "01-flows"
+    description: "Sequence diagrams + end-to-end business flows"
+    audience: "both"
+    drive_folder_id: null
+
+  - name: "02-permissions"
+    description: "Permissions — permission tree, role mapping"
+    audience: "pm"
+    drive_folder_id: null
+
+  - name: "03-business-rules"
+    description: "Business rules per service / module"
+    audience: "ba"
+    drive_folder_id: null
+
+# ──────────────────────────────────────────────────────────────────
+# 3. FILE MAPPINGS — knowledge file → Drive file
+# ──────────────────────────────────────────────────────────────────
+# include = true  : sync to Drive
+# include = false : explicitly excluded (audit script verifies coverage)
+mappings:
+  # ─── 00-overview ───
+  - source: "README.md"
+    drive_folder: "00-overview"
+    drive_file_name: "00. Knowledge Index.md"
+    audience: "both"
+    include: true
+    description: "Top-level index — onboarding"
+
+  - source: "00-glossary.md"
+    drive_folder: "00-overview"
+    drive_file_name: "01. Glossary.md"
+    audience: "both"
+    include: true
+    description: "Acronyms + domain terms + framework vocabulary"
+
+  - source: "01-architecture.md"
+    drive_folder: "00-overview"
+    drive_file_name: "02. Architecture.md"
+    audience: "both"
+    include: true
+    description: "System diagram + inter-service contracts"
+
+  - source: "04-business-domain.md"
+    drive_folder: "00-overview"
+    drive_file_name: "03. Business Domain.md"
+    audience: "ba"
+    include: true
+    description: "Bounded contexts + aggregates + business rules"
+
+  - source: "05-flows.md"
+    drive_folder: "00-overview"
+    drive_file_name: "04. End-to-End Flows.md"
+    audience: "both"
+    include: true
+    description: "End-to-end flow walkthroughs (text)"
+
+  # ─── 02-permissions ───
+  - source: "07-security-permissions.md"
+    drive_folder: "02-permissions"
+    drive_file_name: "01. Permission Tree.md"
+    audience: "pm"
+    include: true
+    description: "JWT + refresh + full permission tree"
+
+  # Add one row per file you want syndicated. Anything under diagrams/ or
+  # services/ that PM/BA needs to read goes here.
+
+# ──────────────────────────────────────────────────────────────────
+# 4. EXCLUDED FILES — explicit list (audit script verifies coverage)
+# ──────────────────────────────────────────────────────────────────
+excluded:
+  - source: "02-tech-stack.md"
+    reason: "Technical detail — not for BA/PM"
+  - source: "03-conventions.md"
+    reason: "Code conventions — dev only"
+  - source: "06-integrations.md"
+    reason: "Technical integration detail"
+  - source: "08-deployment-cicd.md"
+    reason: "DevOps — not business"
+  - source: "AUTOMATION.md"
+    reason: "Agent guide"
+  - source: "CHANGELOG.md"
+    reason: "Version log — kept separate from Drive sync log"
+  - source: "_sync/drive/outbound/RUNBOOK.md"
+    reason: "Agent runbook — not business"
+  - source: "_templates/README.md"
+    reason: "Templates guide"
+  - source: "09-requirements/README.md"
+    reason: "Inbound flow target — see _sync/drive/inbound/"
+
+# ──────────────────────────────────────────────────────────────────
+# 5. SYNC POLICY
+# ──────────────────────────────────────────────────────────────────
+policy:
+  direction: "knowledge-to-drive"   # ONE-WAY out-bound
+
+  trigger:
+    - "content_hash_changed"        # SHA-256 of local file differs from sync-state
+
+  upload_format: "markdown"
+  upload_mime_type: "text/markdown"
+
+  preserve_extension: true
+
+  on_drive_modified: "ignore"       # Phase 1: ignore Drive edits. Two-way is opt-in.
+  conflict_strategy: "knowledge-wins"
+  delete_orphan_drive_files: false  # Manual review only.
+
+  notify_on_sync: false
+
+  schedule:
+    cron: "0 9 * * 1"               # Mondays at 09:00 (example only)
+    enabled: false
+
+# ──────────────────────────────────────────────────────────────────
+# 6. AUDIENCE METADATA — surfaced as Drive file description
+# ──────────────────────────────────────────────────────────────────
+audience_definitions:
+  ba:
+    label: "Business Analyst"
+    color_tag: "#4caf50"
+    description: "Wants detailed business rules, entities, scenarios"
+  pm:
+    label: "Project Manager"
+    color_tag: "#2196f3"
+    description: "Wants high-level flows, permissions, lifecycles"
+  both:
+    label: "BA + PM"
+    color_tag: "#9c27b0"
+    description: "Audience-neutral material"

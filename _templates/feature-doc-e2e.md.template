@@ -1,0 +1,130 @@
+<!--
+  FEATURE DOC END-TO-END TEMPLATE
+  Copy thành: docs/features/{{FEATURE_SLUG}}.md (KHÔNG tạo thư mục trùng tên file taxonomy 00-14).
+  Fill mọi placeholder {{...}}. Mục tiêu: đạt 10/10 theo docs/benchmark.md + Sync Gate PASS.
+
+  Map 1:1 với 10 tiêu chí benchmark (docs/benchmark.md):
+    1. Business Intent        -> ## Business Intent
+    2. Main Flow Mermaid      -> ## Main Flow (mermaid)
+    3. Actors / Roles         -> ## Actors / Roles
+    4. High-level Data Schema -> ## Data Schema
+    5. APIs / Events / Jobs   -> ## APIs / Events / Jobs
+    6. Dependencies           -> ## Dependencies
+    7. Business Rules         -> ## Business Rules
+    8. Edge Cases & Errors    -> ## Edge Cases & Error Handling
+    9. Code Map               -> ## Code Map
+   10. Token Optimization     -> giữ markdown sạch, ngắn, không raw source code dài, không secrets
+  Sync Gate: ## Changelog (cuối file) + cột Workdoc trỏ workdocs/<task>/ + metadata không stale.
+
+  GENERICIZE: KHÔNG dùng MCP graph-index tooling. Evidence = git commit + file inspection.
+  Source Commit lấy từ `git rev-parse HEAD` của repo nguồn tại thời điểm rà soát.
+-->
+
+# {{FEATURE_NAME}}
+
+> Source Commit: `{{SOURCE_REPO}}@{{SOURCE_COMMIT}}`
+> Scan Coverage: `{{SCAN_COVERAGE}}`
+> Evidence: `{{EVIDENCE}}`  <!-- git commit / file inspection — KHÔNG dùng MCP -->
+> Last Audited: `{{LAST_AUDITED}}`  <!-- YYYY-MM-DD hoặc "Chưa audit" -->
+
+## Business Intent
+
+> Tiêu chí 1. Feature này giải quyết bài toán gì, cho ai, giá trị nghiệp vụ chính là gì.
+
+{{BUSINESS_INTENT}}
+
+## Actors / Roles
+
+> Tiêu chí 3. User / system / role / job có quyền tương tác. Gồm cả service/job nếu là flow backend.
+
+| Actor / Role | Quyền / Trách nhiệm |
+|---|---|
+| `{{ACTOR_1}}` | `{{ACTOR_1_RESPONSIBILITY}}` |
+| `{{ACTOR_2}}` | `{{ACTOR_2_RESPONSIBILITY}}` |
+
+## Main Flow
+
+> Tiêu chí 2. Mermaid flowchart hoặc sequence thể hiện luồng xử lý chính. Không dùng ảnh làm source chính.
+
+```mermaid
+flowchart TD
+    A[{{STEP_START}}] --> B{{{DECISION_1}}}
+    B -- {{BRANCH_NO}} --> E1[{{ERROR_1}}]
+    B -- {{BRANCH_YES}} --> C[{{STEP_BUSINESS_RULE}}]
+    C --> D[{{STEP_PERSIST}}]
+    D --> F[{{STEP_RESPONSE}}]
+```
+
+## APIs / Events / Jobs
+
+> Tiêu chí 5. Method/path/payload mẫu; Kafka/event/job/cron nếu feature dùng async flow.
+
+| Type | Method / Event / Job | Path / Topic | Mục đích | Payload / Notes |
+|---|---|---|---|---|
+| API | `{{HTTP_METHOD}}` | `{{ROUTE_PATH}}` | `{{API_PURPOSE}}` | `{{PAYLOAD_NOTES}}` |
+| Event | `{{EVENT_NAME}}` | `{{TOPIC}}` | `{{EVENT_PURPOSE}}` | `{{EVENT_NOTES}}` |
+| Job | `{{JOB_NAME}}` | `{{SCHEDULE}}` | `{{JOB_PURPOSE}}` | `{{JOB_NOTES}}` |
+
+## Data Schema
+
+> Tiêu chí 4. Bảng/entity chính, quan hệ, trường quan trọng. KHÔNG copy raw SQL/schema dài.
+
+| Entity / Table | Trường khóa / quan trọng | Quan hệ / Notes |
+|---|---|---|
+| `{{ENTITY_1}}` | `{{ENTITY_1_KEY_FIELDS}}` | `{{ENTITY_1_RELATION}}` |
+| `{{ENTITY_2}}` | `{{ENTITY_2_KEY_FIELDS}}` | `{{ENTITY_2_RELATION}}` |
+
+## Dependencies
+
+> Tiêu chí 6. Service/repo/module/Redis/cache/3rd-party/queue liên quan và mục đích phụ thuộc.
+
+| Dependency | Loại | Mục đích | Tác động khi lỗi |
+|---|---|---|---|
+| `{{DEP_1}}` | Service / DB / Cache / Queue / 3rd-party | `{{DEP_1_PURPOSE}}` | `{{DEP_1_FAILURE}}` |
+
+## Business Rules
+
+> Tiêu chí 7. Rule, validation, state transition, thuật toán hoặc policy quan trọng. Trỏ về `09-requirements/business-rules/BR-*` nếu có.
+
+- `{{RULE_1}}`
+- `{{RULE_2}}`
+
+## Edge Cases & Error Handling
+
+> Tiêu chí 8. Timeout, rollback, retry, permission fail, missing data, conflict, network/API fail.
+
+| Case | Hành vi mong đợi | Notes |
+|---|---|---|
+| `{{EDGE_CASE_1}}` | `{{EXPECTED_BEHAVIOR_1}}` | `{{EDGE_NOTES_1}}` |
+| `{{EDGE_CASE_2}}` | `{{EXPECTED_BEHAVIOR_2}}` | `{{EDGE_NOTES_2}}` |
+
+## Code Map
+
+> Tiêu chí 9. Trỏ đúng controller/service/component/entity/file/module để DEV tìm nhanh.
+> Path dùng dạng `service/<id>.md` hoặc đường dẫn file thật trong repo nguồn — định vị bằng grep/Glob/Read, KHÔNG dùng MCP.
+
+| Area | Path / Symbol | Trách nhiệm |
+|---|---|---|
+| Controller / API | `{{CONTROLLER_PATH}}` | `{{CONTROLLER_RESPONSIBILITY}}` |
+| Service / Logic | `{{SERVICE_PATH}}` | `{{SERVICE_RESPONSIBILITY}}` |
+| Data / Entity | `{{ENTITY_PATH}}` | `{{ENTITY_RESPONSIBILITY}}` |
+| Service doc | `{{SERVICE_DOC_PATH}}` | `{{SERVICE_DOC_RESPONSIBILITY}}` |
+
+## Test / Verification
+
+> Tiêu chí phụ. Scenario test (manual/automated) + kết quả mong đợi. Mỗi AC trong REQ nên có ≥ 1 test ánh xạ.
+
+- `{{TEST_SCENARIO_1}}` -> kết quả: `{{TEST_EXPECTED_1}}`
+- `{{TEST_SCENARIO_2}}` -> kết quả: `{{TEST_EXPECTED_2}}`
+
+## Known Limitations
+
+- `{{LIMITATION_1}}`  <!-- hoặc "Chưa xác định" -->
+
+## Changelog
+
+> Sync Gate. Changelog mới nhất phải trỏ về `workdocs/<task>/` nếu doc cập nhật từ task/bug/feature cụ thể.
+
+| Version | Date | Workdoc | Summary | Updated By |
+|---|---|---|---|---|
+| v1.0.0 | {{DATE}} | `workdocs/{{WORKDOC_TASK}}/` | Tạo tài liệu feature ban đầu | {{AUTHOR}} |

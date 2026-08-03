@@ -1,0 +1,405 @@
+# Knowledge Manifest — ContentWrite (ContentTechhub)
+#
+# Machine-readable index of the entire knowledge base.
+# Purpose: Allow an agent to answer "feature X belongs to service Y, which knowledge files do I update?"
+#
+# Schema:    _meta/manifest.schema.json
+# Validate:  yq eval '.' _meta/manifest.yml > /dev/null
+#            ./_meta/scripts/validate-manifest.sh
+#
+# Conventions:
+# - id: kebab-case, dot-separated by bounded-context (e.g. "ticket.comment", "ticket.evaluate")
+# - knowledge_files: use anchor markers (e.g. "services/<service>.md#feature-ticket-comment")
+# - section:        BEGIN/END anchor inside the referenced knowledge file
+#
+# NOTE: onboarding real codebase "ContentWrite" (repo liemch/contentwrite).
+# Seed "ticket" service/bounded-context/feature removed 2026-08-03 by kb-generate
+# MODE INIT. services/bounded_contexts/features below are populated as the real
+# scan pipeline + kb-synthesize progress.
+
+version: "0.1.0"
+last_updated: "2026-08-03"
+maintained_by: "kb-generate"
+
+project:
+  name: "ContentWrite (ContentTechhub)"
+  code: "CWR"
+  description: "Monorepo bien tap noi dung dua tren AI-TFES (framework prompt/quality-standard bien tap). web/ la Next.js App Router app (Vercel), AI-TFES/ la kho prompt/template/domain-profile duoc dong bo vao web/content/ai-tfes luc build."
+
+# ──────────────────────────────────────────────────────────────────
+# 1. SERVICES — one entry per deployable unit
+# ──────────────────────────────────────────────────────────────────
+services:
+  - id: web
+    repo: 'liemch/contentwrite (dir: web/)'
+    runtime: Next.js 16 (App Router), Node.js, Prisma 7 + PostgreSQL
+    db_schema: public
+    route_prefix: /api
+    knowledge_files:
+    - services/web.md
+    grpc_role: none
+    grpc_methods_exposed: []
+    grpc_clients: []
+
+# ──────────────────────────────────────────────────────────────────
+# 2. BOUNDED CONTEXTS — one entry per DDD bounded context
+# ──────────────────────────────────────────────────────────────────
+bounded_contexts:
+  - id: editorial-content
+    owner_service: web
+    description: 'Tao/quan ly bai viet (article): CRUD, workflow bien tap AI-assisted
+      (run-step/reset/approve/publish/confirm-human-review/polish-human-edits/save-fact-verdicts),
+      sinh anh hero, auto-write theo lich, va bo nho bien tap (editorial memory/fact
+      ledger).'
+    aggregates:
+    - Article
+    - AutoWriteConfig
+    - KnowledgeRecord
+
+  - id: distribution
+    owner_service: web
+    description: 'Dong goi va phan phoi noi dung da bien tap: series (nhom bai theo
+      tuyen/chu de) va digest (ban tin tong hop hang tuan sinh tu cac article).'
+    aggregates:
+    - Series
+    - Digest
+  - id: identity
+    owner_service: web
+    description: 'Xac thuc phien lam viec: dang nhap/dang xuat, lay thong tin user hien
+      tai. JWT qua thu vien jose.'
+    aggregates:
+    - User
+  - id: administration
+    owner_service: web
+    description: 'Quan tri he thong: CRUD user (role ADMIN/EDITOR), cau hinh auto-write
+      scheduler, tfes-docs override, goi y seed chu de. Tat ca endpoint yeu cau role
+      admin (requireAdmin).'
+    aggregates:
+    - User
+    - AutoWriteConfig
+    - TfesDocument
+  - id: operations
+    owner_service: web
+    description: Health-check cac tich hop ben ngoai (vd Tavily search API) cho dashboard
+      van hanh. Khong co aggregate rieng.
+    aggregates: []
+# ──────────────────────────────────────────────────────────────────
+# 3. FEATURES — one entry per user-visible or system-visible capability
+# Granularity = "one PR's worth of behavior".
+# ──────────────────────────────────────────────────────────────────
+features:
+  - id: content.articles-crud
+    bounded_context: editorial-content
+    owner_service: web
+    description: 'CRUD bai viet (article): danh sach, tao, xem chi tiet, cap nhat, xoa.
+      Role: user (requireUser).'
+    type: http-api
+    endpoints:
+    - GET /articles
+    - POST /articles
+    - GET /articles/:id
+    - PATCH /articles/:id
+    - DELETE /articles/:id
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/content-articles-crud.md
+      anchor: feature-content-articles-crud
+  - id: content.articles-workflow
+    bounded_context: editorial-content
+    owner_service: web
+    description: 'State-machine bien tap AI-assisted cho 1 article: run-step, reset,
+      approve, publish, confirm-human-review, polish-human-edits, save-fact-verdicts.
+      Role: user (requireUser).'
+    type: http-api
+    endpoints:
+    - POST /articles/:id/actions
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/content-articles-workflow.md
+      anchor: feature-content-articles-workflow
+  - id: content.articles-hero-image
+    bounded_context: editorial-content
+    owner_service: web
+    description: 'Sinh/quan ly anh hero cho article: suggest, generate, remove, apply
+      (OpenAI image generation). Role: user (requireUser).'
+    type: http-api
+    endpoints:
+    - POST /articles/:id/hero
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/content-articles-hero-image.md
+      anchor: feature-content-articles-hero-image
+  - id: auth.session
+    bounded_context: identity
+    owner_service: web
+    description: Dang nhap, dang xuat, lay thong tin phien user hien tai (JWT qua thu
+      vien jose). Khong yeu cau role rieng (endpoint tu-phuc-vu).
+    type: http-api
+    endpoints:
+    - POST /auth/login
+    - POST /auth/logout
+    - GET /auth/me
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/auth-session.md
+      anchor: feature-auth-session
+  - id: content.auto-write
+    bounded_context: editorial-content
+    owner_service: web
+    description: 'Vong lap viet bai tu dong theo lich (auto-write state machine). POST
+      /auto-write/run va /auto-write/tick: role admin (requireAdmin). GET+POST /cron/auto-write:
+      role cron-secret (CRON_SECRET bearer header, danh cho Vercel Cron trigger, khong
+      phai requireUser/requireAdmin).'
+    type: http-api
+    endpoints:
+    - POST /auto-write/run
+    - POST /auto-write/tick
+    - GET /cron/auto-write
+    - POST /cron/auto-write
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/content-auto-write.md
+      anchor: feature-content-auto-write
+  - id: content.digests
+    bounded_context: distribution
+    owner_service: web
+    description: 'Quan ly ban tin tong hop hang tuan (weekly digest) sinh tu cac article.
+      Role: user (requireUser).'
+    type: http-api
+    endpoints:
+    - GET /digests
+    - POST /digests
+    - GET /digests/:id
+    - PATCH /digests/:id
+    - DELETE /digests/:id
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/content-digests.md
+      anchor: feature-content-digests
+  - id: content.series
+    bounded_context: distribution
+    owner_service: web
+    description: 'Quan ly series (nhom bai viet theo tuyen/chu de). Role: user (requireUser).'
+    type: http-api
+    endpoints:
+    - GET /series
+    - POST /series
+    - GET /series/:id
+    - PATCH /series/:id
+    - DELETE /series/:id
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/content-series.md
+      anchor: feature-content-series
+  - id: admin.users
+    bounded_context: administration
+    owner_service: web
+    description: 'CRUD user (role ADMIN/EDITOR). Role: admin (requireAdmin) cho tat
+      ca endpoint. Luu y: scan khong phat hien GET /users/:id rieng le - route [id]
+      co the chi export PATCH/DELETE.'
+    type: http-api
+    endpoints:
+    - GET /users
+    - POST /users
+    - PATCH /users/:id
+    - DELETE /users/:id
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/admin-users.md
+      anchor: feature-admin-users
+  - id: admin.settings
+    bounded_context: administration
+    owner_service: web
+    description: 'Cau hinh he thong: auto-write scheduler (GET /settings/auto-write:
+      role user - requireUser, Editor doc de xem writing defaults; PUT /settings/auto-write:
+      role admin - requireAdmin), tfes-docs override (GET/PUT /settings/tfes-docs: role
+      admin), goi y seed chu de (POST /settings/suggest-seeds: role admin). Giu nguyen
+      1 feature (khong tach nho theo quyet dinh user). Luu y: GET /settings/auto-write
+      la ngoai le duy nhat khong doi hoi role admin trong nhom nay.'
+    type: http-api
+    endpoints:
+    - GET /settings/auto-write
+    - PUT /settings/auto-write
+    - GET /settings/tfes-docs
+    - PUT /settings/tfes-docs
+    - POST /settings/suggest-seeds
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/admin-settings.md
+      anchor: feature-admin-settings
+  - id: ops.health
+    bounded_context: operations
+    owner_service: web
+    description: 'Health-check cac tich hop ben ngoai: integrations tong quat va Tavily
+      search API. Khong yeu cau role rieng, dung cho dashboard van hanh/monitoring.'
+    type: http-api
+    endpoints:
+    - GET /health/integrations
+    - GET /health/tavily
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/ops-health.md
+      anchor: feature-ops-health
+  - id: content.editorial-memory
+    bounded_context: editorial-content
+    owner_service: web
+    description: 'Truy van bo nho bien tap (editorial memory / fact ledger / related
+      angles) tich luy qua cac bai viet, ho tro goi y goc do khi viet bai moi. Role:
+      user (requireUser); admin xem duoc metrics toan bo, user thuong chi xem metrics
+      cua minh.'
+    type: http-api
+    endpoints:
+    - GET /editorial-memory
+    permissions: []
+    knowledge_anchors:
+    - file: docs/features/content-editorial-memory.md
+      anchor: feature-content-editorial-memory
+# ──────────────────────────────────────────────────────────────────
+# 4. EXTERNAL DEPENDENCIES — systems outside the codebase
+# ──────────────────────────────────────────────────────────────────
+external_dependencies:
+  - id: nvidia-nim
+    name: NVIDIA NIM
+    type: rest-api
+    class: rest-api
+    description: Chat-completions (insight/write/finalize prompts trong editorial workflow)
+      va FLUX image generation (hero image). Health-checked qua GET /health/integrations.
+    used_by:
+    - web
+
+  - id: tavily
+    name: Tavily
+    type: rest-api
+    class: search
+    description: Web-search API dung cho research step cua editorial workflow va goi
+      y seed chu de auto-write. Health-checked qua GET /health/tavily (goi that, khong
+      chi check config).
+    used_by:
+    - web
+  - id: fal-ai
+    name: fal.ai
+    type: rest-api
+    class: rest-api
+    description: Nha cung cap thay the cho hero image generation (Qwen image model),
+      song song NVIDIA FLUX.
+    used_by:
+    - web
+# ──────────────────────────────────────────────────────────────────
+# 5. DIAGRAMS — index of sequence/state/flow diagrams
+# ──────────────────────────────────────────────────────────────────
+diagrams:
+  - file: diagrams/editorial-workflow.md
+    title: "Editorial workflow: run-step sequence + Article status state machine"
+    related_features:
+      - content.articles-workflow
+      - content.auto-write
+
+# ──────────────────────────────────────────────────────────────────
+# 6. ADRs — Architecture Decision Records (10-adr/)
+# One entry per decision. Status: proposed | accepted | rejected | superseded | deprecated.
+# ──────────────────────────────────────────────────────────────────
+adrs:
+  - id: "ADR-0001"
+    title: "Adopt MADR for Architecture Decision Records"
+    status: "accepted"
+    file: "10-adr/ADR-0001-adopt-madr-format.md"
+    date: "2026-06-11"
+    related_services: []
+    related_features: []
+  - id: "ADR-0002"
+    title: "KB meta-doc architecture: 2 front doors, single-source Hard Rules, Keep-a-Changelog versioning"
+    status: "accepted"
+    file: "10-adr/ADR-0002-kb-meta-doc-architecture.md"
+    date: "2026-06-21"
+    related_services: []
+    related_features: []
+
+# ──────────────────────────────────────────────────────────────────
+# 7. RUNBOOKS — operational incident response (runbooks/)
+# ──────────────────────────────────────────────────────────────────
+runbooks:
+  - id: "RB-001"
+    title: "Service won't start after deploy"
+    file: "runbooks/RB-001-service-fails-to-start.md"
+    severity: "sev2"
+    trigger: "Vercel deployment fails to build, or the deployed site returns 404/500/DEPLOYMENT_NOT_FOUND after a push"
+    owner_service: "web"
+    related_alerts: []
+    related_integrations: []
+
+# ──────────────────────────────────────────────────────────────────
+# 8. OBSERVABILITY — SLOs, dashboards, alerts (11-observability.md)
+# Empty in this seed; populate with real anchors when onboarding a codebase.
+# ──────────────────────────────────────────────────────────────────
+observability:
+  slos: []
+  dashboards: []
+  alerts: []
+
+# ──────────────────────────────────────────────────────────────────
+# 9. DATA ENTITIES — table / collection inventory (13-data-dictionary.md)
+# Mirrors 13-data-dictionary.md §2 Inventory — keep both in sync.
+# ──────────────────────────────────────────────────────────────────
+data_entities:
+  - id: "identity.user"
+    service: "web"
+    schema: "public"
+    table: "User"
+    kind: "table"
+    data_class: "confidential"
+    pii: true
+    anchor: "data-identity-user"
+  - id: "editorial-content.article"
+    service: "web"
+    schema: "public"
+    table: "Article"
+    kind: "table"
+    data_class: "internal"
+    pii: false
+    anchor: "data-editorial-content-article"
+  - id: "editorial-content.knowledge-record"
+    service: "web"
+    schema: "public"
+    table: "KnowledgeRecord"
+    kind: "table"
+    data_class: "internal"
+    pii: false
+    anchor: "data-editorial-content-knowledge-record"
+  - id: "editorial-content.auto-write-config"
+    service: "web"
+    schema: "public"
+    table: "AutoWriteConfig"
+    kind: "table"
+    data_class: "internal"
+    pii: false
+    anchor: "data-editorial-content-auto-write-config"
+  - id: "distribution.series"
+    service: "web"
+    schema: "public"
+    table: "Series"
+    kind: "table"
+    data_class: "internal"
+    pii: false
+    anchor: "data-distribution-series"
+  - id: "distribution.digest"
+    service: "web"
+    schema: "public"
+    table: "Digest"
+    kind: "table"
+    data_class: "internal"
+    pii: false
+    anchor: "data-distribution-digest"
+  - id: "administration.tfes-document"
+    service: "web"
+    schema: "public"
+    table: "TfesDocument"
+    kind: "table"
+    data_class: "confidential"
+    pii: true  # conditional — see 13-data-dictionary.md §3.7 (`updatedBy` holds an email on human-triggered writes, a non-PII sentinel on system writes)
+    anchor: "data-administration-tfes-document"
+
+# ──────────────────────────────────────────────────────────────────
+# 10. EVENTS — async event / topic catalog (14-events.md)
+# Empty in this seed; populate with real anchors when onboarding a codebase.
+# ──────────────────────────────────────────────────────────────────
+events: []

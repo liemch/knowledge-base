@@ -1,0 +1,54 @@
+{
+  "endpoints": [
+    {
+      "method": "DELETE",
+      "path": "/api/v1/orders/{id}",
+      "handler": "Delete",
+      "file": "Controllers/OrdersController.cs",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "handler": "GetAll",
+      "file": "Controllers/OrdersController.cs",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}",
+      "handler": "GetById",
+      "file": "Controllers/OrdersController.cs",
+      "permission": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders",
+      "handler": "Create",
+      "file": "Controllers/OrdersController.cs",
+      "permission": null
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/orders/{id}",
+      "handler": "Update",
+      "file": "Controllers/OrdersController.cs",
+      "permission": null
+    }
+  ],
+  "workers": [
+    {
+      "name": "OrderProcessingWorker",
+      "schedule": "0 */5 * * * *",
+      "file": "OrderWorker.cs"
+    }
+  ],
+  "permissions": [
+    "Orders.Create",
+    "Orders.Delete",
+    "Orders.View"
+  ],
+  "rpc_methods": [],
+  "web_routes": [],
+  "state_modules": []
+}

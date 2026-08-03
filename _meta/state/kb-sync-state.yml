@@ -1,0 +1,66 @@
+# kb-sync-state.yml — Checkpoint đồng bộ CODE ↔ KNOWLEDGE BASE (LIVE baseline)
+#
+# Ghi bởi luồng /kb-generate (init/sync) SAU khi hoàn tất mỗi phase.
+# Đọc bởi _meta/scripts/kb-sync-status.py để biết "lần trước làm tới đâu" +
+# "code có đổi từ lần scan cuối không". File này ĐƯỢC commit vào git (provenance
+# + baseline để resume). Mẫu đầy đủ: kb-sync-state.example.yml.
+#
+# Quy ước:
+# - scanned_at_commit: git HEAD của repo nguồn TẠI LÚC scan service đó.
+# - phases_done: các phase đã hoàn tất của lần chạy hiện tại (xem PHASES trong script).
+# - status: "in-progress" khi đang chạy dở | "done" khi đã chạy hết tới audit.
+
+schema_version: "1.0.0"
+status: "done"                 # audit ran to completion — verdict KB READY (5th audit round), see last_audit
+updated_at: "2026-08-03T05:30:00Z"
+
+# Engine version TẠI LÚC chạy scan-pipeline (copy từ _meta/versions/kb-version.yml#engine_version).
+scan_engine_version: "1.6.0"
+
+# Phase đã hoàn tất (đánh dấu dần khi chạy). Thiếu phase nào = cần resume từ đó.
+# explore → wire-config → scan-pipeline → manifest-review → docs-features → taxonomy-fill → audit
+#
+# NOTE (2026-08-03): scan-pipeline ban đầu BLOCKED (service "web" cho 0
+# endpoints/routes/state — Next.js App Router không khớp 6 detector cũ). Đã
+# resolved bằng detector `nextjs-app-router` mới trong kb_tools (fork (a)). Re-scan
+# → 36 endpoints + 12 web_routes. manifest-review: user duyệt 11 feature / 5
+# bounded_context như kb-generate đề xuất (không đổi gì) — xem CHANGELOG "manifest-
+# review duyệt". diff-manifest giờ 36/36 matches, 0 undocumented, 0 stale.
+phases_done:
+  - explore
+  - wire-config
+  - scan-pipeline
+  - manifest-review
+  - docs-features
+  - taxonomy-fill
+  # NOTE: "human-parts"/"agent-context"/"repo-skills" below are informational only —
+  # kb-sync-status.py's PHASES list (7 phases) doesn't track them separately; they're
+  # recorded here for audit-trail completeness per the fuller MODE INIT Segment B
+  # description in agents/kb-generate.md. Harmless extra entries — the script's
+  # pending-phase computation only reads names it recognizes.
+  - human-parts
+  - agent-context
+  - repo-skills
+  - audit
+
+# Mỗi service: commit nguồn tại lần scan gần nhất đã "chốt".
+services:
+  - id: "web"
+    scanned_at_commit: "e486c531e0ef1ade0091891ada594920de23fd1e"
+
+# Kết quả audit gần nhất (5th round, sau 6 pass REQUIRED FIXES) — chạy xong
+# 2026-08-03. Verdict tổng (Panel A + Pass G) = KB READY. Không có Critical FAIL
+# ở Panel A; Pass G COMPLETE (taxonomy 13/13, feature-doc 11/11, service-doc 1/1,
+# agent-context root+repo đầy đủ). Panel B 12/12 PASS mean 10.0/10. Mục còn lại
+# duy nhất (requirement-traceability 0/11) là TODO(cần BA) phản ánh đúng thực
+# trạng chưa có REQ, không chặn READY. Lịch sử 5 vòng audit trước + 6 pass fix:
+# xem CHANGELOG.md và kb-version.yml#history[0].
+last_audit:
+  verdict: "READY"
+  panel_a_score: 8.2
+  panel_a_watermark: "INDICATIVE_ONLY (n<3 trên doc-coverage/source-freshness — single-service KB; không phải Critical FAIL, không chặn READY)"
+  panel_b_mean: 10.0
+  panel_b_pass_fail: "12 PASS / 0 FAIL"
+  pass_g: "COMPLETE — taxonomy 13/13, feature-doc 11/11, service-doc 1/1, agent-context 1/1 root+repo"
+  at_commit_kb: "N/A (knowledge-base không phải git repo trong workspace này)"
+  date: "2026-08-03"

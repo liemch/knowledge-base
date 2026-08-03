@@ -1,0 +1,46 @@
+# Code scan configuration.
+#
+# Tells scan-code.py what to scan, where, and which language each service uses.
+# Wired 2026-08-03 by kb-generate MODE INIT for the real codebase at ../liemch2
+# (repo liemch/contentwrite). Only one deployable service exists: `web` (Next.js
+# 16 App Router, api handlers under src/app/api/**/route.ts). `../liemch2/AI-TFES`
+# is a content/prompt-template asset tree synced into web/content/ai-tfes at
+# build time (scripts/sync-tfes.mjs) — NOT a runtime service, so it has no entry
+# here.
+#
+# `web` uses the `nextjs-app-router` detector (added 2026-08-03 to kb_tools —
+# none of the previous 6 scanner languages matched App Router's file-system
+# routing; see `_meta/stack-profiles/nextjs.md` for the detector's conventions
+# and known limitations).
+
+version: "0.1.0"
+
+# Where the source code lives, relative to the knowledge-base root.
+code_root: ".."
+
+# Glob patterns to always ignore.
+ignore:
+  - "**/node_modules/**"
+  - "**/.git/**"
+  - "**/bin/**"
+  - "**/obj/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.next/**"
+  - "**/.venv/**"
+  - "**/__pycache__/**"
+
+services:
+  # ─── web — Next.js 16 App Router app (liemch/contentwrite, dir web/) ────
+  - id: web
+    path: liemch2/web
+    language: nextjs-app-router
+    # api_dir/pages_dir both match the detector's defaults (src/app/api,
+    # src/app) for this repo's layout — left implicit, override here if that
+    # ever changes.
+
+# Detector tuning. Override per-service patterns when conventions differ.
+detectors:
+  dotnet:
+    permission_key_pattern: '"([A-Z][A-Za-z0-9]+(?:\.[A-Z][A-Za-z0-9]+)+)"'
+    worker_markers: ["BackgroundService", "IBackgroundJob", "Quartz.IJob"]

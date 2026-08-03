@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "knowledge-base/inbound-state.schema.json",
+  "title": "Inbound Drive Sync Runtime State",
+  "description": "State tracker cho inbound sync. Agent đọc + cập nhật mỗi lần sync (KHÔNG sửa thủ công). Shared envelope (_schema_version, last_full_sync_*, per-file status fields, folder-id map) is single-sourced in knowledge-base/sync-state-base.schema.json and pulled in via allOf below; only inbound-specific fields are declared here.",
+  "type": "object",
+  "required": ["_schema_version", "files", "subfolders"],
+  "allOf": [
+    { "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/schemaMeta" },
+    { "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/runEnvelope" }
+  ],
+  "properties": {
+    "inbound_folder_id": {
+      "type": ["string", "null"],
+      "description": "Drive folder ID của requirements-from-ba subfolder (verify lần đầu)"
+    },
+    "subfolders": {
+      "type": "object",
+      "description": "Map subfolder_name → drive_folder_id + last_scanned",
+      "additionalProperties": {
+        "allOf": [{ "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/folderRef" }],
+        "properties": {
+          "last_scanned_at": { "type": ["string", "null"], "format": "date-time" },
+          "skip_sync": { "type": "boolean" }
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "description": "Map drive_file_id → file state",
+      "additionalProperties": {
+        "allOf": [{ "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/fileSyncCommon" }],
+        "required": ["drive_file_name", "last_synced_at"],
+        "properties": {
+          "drive_file_name": { "type": "string" },
+          "drive_modified_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "modifiedTime của Drive file lần sync cuối"
+          },
+          "drive_owner_email": { "type": ["string", "null"] },
+          "repo_target_path": {
+            "type": "string",
+            "description": "Path tới file đã import trong repo (relative)"
+          },
+          "repo_hash_at_last_sync": {
+            "type": "string",
+            "description": "SHA-256 của repo file ngay sau lần sync cuối (để detect dirty)"
+          },
+          "conflict": {
+            "type": "boolean",
+            "description": "true nếu file đang ở pending-conflicts/ chờ human merge"
+          },
+          "template_detected": {
+            "enum": ["srs", "user-story", "use-case", "business-rule", null]
+          },
+          "warnings": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Cảnh báo từ frontmatter extractor (placeholder chưa fill, section thiếu, ...)"
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "description": "Thống kê tích lũy",
+      "properties": {
+        "total_imports": { "type": "integer", "minimum": 0 },
+        "total_conflicts": { "type": "integer", "minimum": 0 },
+        "total_failed": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
