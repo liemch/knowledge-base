@@ -11,8 +11,28 @@
 # - status: "in-progress" khi đang chạy dở | "done" khi đã chạy hết tới audit.
 
 schema_version: "1.0.0"
-status: "done"                 # audit ran to completion — verdict KB READY (5th audit round), see last_audit
-updated_at: "2026-08-03T05:30:00Z"
+status: "done"                 # MODE SYNC (2026-08-04) COMPLETE: code advanced (AI-TFES v1.6
+                                # workflow + article-shape-manager + final-verification retries),
+                                # re-scanned web @ 550a4c69ef42 (was e486c531e0ef) — 3 undocumented
+                                # endpoints found, user duyệt fold cả 2 nhóm vào feature đã có
+                                # (content.articles-workflow, admin.settings — không tạo feature
+                                # mới), manifest patched + 4 docs/features/*.md refreshed + dev-kit
+                                # (gen-repo-skills.py --service web) refreshed, drift-clean. Audit
+                                # sau vòng sync này ra NOT-READY (regression từ READY 2026-08-03) —
+                                # KHÔNG phải lỗi của vòng sync (phạm vi đã làm đúng những gì user
+                                # duyệt), mà vì phạm vi sync hẹp hơn phạm vi thay đổi thật của code:
+                                # cùng dải 9 commit mang theo 1 refactor `prisma/schema.prisma`
+                                # (2 enum + 3 model mới: WorkflowState/ArtifactType/WorkflowArtifact/
+                                # WorkflowTransition/ArticleShapeProfile) làm lệch mọi citation dòng
+                                # cũ trên khắp KB (10/11 feature-doc + services/web.md), cộng 2
+                                # wrong_info thật (content-digests.md, content-editorial-memory.md
+                                # còn mô tả filter theo Article.status cũ) + 1 business rule mới bị
+                                # bỏ sót (content-articles-crud.md). Xem last_audit bên dưới +
+                                # CHANGELOG.md cho REQUIRED FIXES đầy đủ — cần 1 vòng
+                                # /kb-generate MODE SYNC nữa (mở rộng phạm vi ra toàn bộ file bị
+                                # ảnh hưởng bởi diff schema, không chỉ 2 feature đã duyệt) rồi
+                                # /kb-audit lại để quay về READY.
+updated_at: "2026-08-04T06:42:41Z"
 
 # Engine version TẠI LÚC chạy scan-pipeline (copy từ _meta/versions/kb-version.yml#engine_version).
 scan_engine_version: "1.6.0"
@@ -46,21 +66,37 @@ phases_done:
 # Mỗi service: commit nguồn tại lần scan gần nhất đã "chốt".
 services:
   - id: "web"
-    scanned_at_commit: "e486c531e0ef1ade0091891ada594920de23fd1e"
+    scanned_at_commit: "550a4c69ef426c252663b0507fcc91ac1d6e624c"
 
-# Kết quả audit gần nhất (5th round, sau 6 pass REQUIRED FIXES) — chạy xong
-# 2026-08-03. Verdict tổng (Panel A + Pass G) = KB READY. Không có Critical FAIL
-# ở Panel A; Pass G COMPLETE (taxonomy 13/13, feature-doc 11/11, service-doc 1/1,
-# agent-context root+repo đầy đủ). Panel B 12/12 PASS mean 10.0/10. Mục còn lại
-# duy nhất (requirement-traceability 0/11) là TODO(cần BA) phản ánh đúng thực
-# trạng chưa có REQ, không chặn READY. Lịch sử 5 vòng audit trước + 6 pass fix:
-# xem CHANGELOG.md và kb-version.yml#history[0].
+# Kết quả audit gần nhất (6th round, ngay sau vòng MODE SYNC 2026-08-04 — fold 3
+# endpoint mới + refresh 4 docs/features). Verdict tổng = NOT-READY — REGRESSION
+# từ READY (2026-08-03, 5th round). Panel A vẫn không Critical FAIL (manifest-
+# validity=10.0, manifest-code-drift=10.0, matches=39/undocumented=0/stale=0).
+# Panel B rớt xuống 1/12 PASS (chỉ content-auto-write.md 10/10) vì cùng dải 9
+# commit mang theo 1 refactor prisma/schema.prisma (2 enum + 3 model mới:
+# WorkflowState/ArtifactType/WorkflowArtifact/WorkflowTransition/
+# ArticleShapeProfile chèn TRƯỚC các model cũ) làm lệch mọi citation dòng cũ
+# 40-220 dòng trên 10/11 feature-doc + services/web.md — ngoài phạm vi 2
+# feature user vừa duyệt fold. Cộng 2 wrong_info thật (content-digests.md,
+# content-editorial-memory.md còn mô tả filter theo Article.status cũ, code đã
+# đổi sang workflowState) + 1 business rule/edge-case mới bị bỏ sót hoàn toàn
+# (content-articles-crud.md — khoá sửa cleanPublish khi workflowState=APPROVED,
+# workflow.ts:2455-2457). Pass G: GAP — 13-data-dictionary.md thiếu 3 entity mới
+# (WorkflowArtifact/WorkflowTransition/ArticleShapeProfile), 04-business-domain.md/
+# 05-flows.md/diagrams/editorial-workflow.md/12-api-catalog.md vẫn số liệu cũ
+# (36 endpoint, 7 model, "no audit row"). requirement-traceability 0/11 vẫn
+# TODO(cần BA) hợp lệ, không phải gap mới. REQUIRED FIXES đầy đủ (9 mục xếp ưu
+# tiên) + phân tích chi tiết: xem CHANGELOG.md "manifest-review duyệt, MODE SYNC
+# (2026-08-04)" + report của Agent(kb-audit) lần này (không persist file riêng —
+# đã tóm tắt ở đây). Cần 1 vòng /kb-generate MODE SYNC nữa (mở rộng phạm vi sang
+# toàn bộ file bị ảnh hưởng bởi diff schema.prisma, không chỉ 2 feature đã
+# duyệt lần này) rồi /kb-audit lại để quay về READY.
 last_audit:
-  verdict: "READY"
-  panel_a_score: 8.2
-  panel_a_watermark: "INDICATIVE_ONLY (n<3 trên doc-coverage/source-freshness — single-service KB; không phải Critical FAIL, không chặn READY)"
-  panel_b_mean: 10.0
-  panel_b_pass_fail: "12 PASS / 0 FAIL"
-  pass_g: "COMPLETE — taxonomy 13/13, feature-doc 11/11, service-doc 1/1, agent-context 1/1 root+repo"
-  at_commit_kb: "N/A (knowledge-base không phải git repo trong workspace này)"
-  date: "2026-08-03"
+  verdict: "NOT-READY"
+  panel_a_score: 8.3
+  panel_a_watermark: "INDICATIVE_ONLY (n<3 trên source-freshness — single-service KB; không phải Critical FAIL)"
+  panel_b_mean: 7.42
+  panel_b_pass_fail: "1 PASS / 11 FAIL (content-auto-write.md 10/10 PASS; regression từ 12/12 PASS 2026-08-03 — root cause: prisma/schema.prisma line-citation drift trên diện rộng KB, ngoài phạm vi 2 feature vừa fold)"
+  pass_g: "GAP — 13-data-dictionary.md thiếu 3 entity mới; 04-business-domain.md/05-flows.md/diagrams/editorial-workflow.md/12-api-catalog.md/services/web.md còn số liệu cũ (36 endpoint/7 model); taxonomy 7/13 DONE, 6/13 PARTIAL"
+  at_commit_kb: "bf7ec70b1bdcd94f2891b10be427cca96d3204ec (dirty — sync này chưa commit, xem git status)"
+  date: "2026-08-04"

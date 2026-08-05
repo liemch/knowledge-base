@@ -108,11 +108,14 @@ features:
     bounded_context: editorial-content
     owner_service: web
     description: 'State-machine bien tap AI-assisted cho 1 article: run-step, reset,
-      approve, publish, confirm-human-review, polish-human-edits, save-fact-verdicts.
-      Role: user (requireUser).'
+      approve, publish, confirm-human-review, polish-human-edits, save-fact-verdicts,
+      request-correction, apply-correction, retract (POST /articles/:id/actions); xem
+      trang thai + lich su workflow hien tai - workflowRunId, transitions, artifacts
+      (GET /articles/:id/workflow). Role: user (requireUser).'
     type: http-api
     endpoints:
     - POST /articles/:id/actions
+    - GET /articles/:id/workflow
     permissions: []
     knowledge_anchors:
     - file: docs/features/content-articles-workflow.md
@@ -213,9 +216,11 @@ features:
     description: 'Cau hinh he thong: auto-write scheduler (GET /settings/auto-write:
       role user - requireUser, Editor doc de xem writing defaults; PUT /settings/auto-write:
       role admin - requireAdmin), tfes-docs override (GET/PUT /settings/tfes-docs: role
-      admin), goi y seed chu de (POST /settings/suggest-seeds: role admin). Giu nguyen
-      1 feature (khong tach nho theo quyet dinh user). Luu y: GET /settings/auto-write
-      la ngoai le duy nhat khong doi hoi role admin trong nhom nay.'
+      admin), goi y seed chu de (POST /settings/suggest-seeds: role admin), quan ly
+      article shape profile dung cho lua chon dan bai viet (GET/PUT /settings/article-shapes:
+      role admin - requireAdmin). Giu nguyen 1 feature (khong tach nho theo quyet dinh
+      user). Luu y: GET /settings/auto-write la ngoai le duy nhat khong doi hoi role
+      admin trong nhom nay.'
     type: http-api
     endpoints:
     - GET /settings/auto-write
@@ -223,6 +228,8 @@ features:
     - GET /settings/tfes-docs
     - PUT /settings/tfes-docs
     - POST /settings/suggest-seeds
+    - GET /settings/article-shapes
+    - PUT /settings/article-shapes
     permissions: []
     knowledge_anchors:
     - file: docs/features/admin-settings.md

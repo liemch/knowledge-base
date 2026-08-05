@@ -1,15 +1,15 @@
 # Article Hero Image Management
 
-> Source Commit: `liemch/contentwrite@e486c531e0ef1ade0091891ada594920de23fd1e`
+> Source Commit: `liemch/contentwrite@550a4c69ef426c252663b0507fcc91ac1d6e624c`
 > Scan Coverage: `src/app/api/articles/[id]/hero/route.ts`, `src/lib/image/hero.ts`, `src/lib/image/hero-prompt.ts`, `src/lib/image/gallery.ts`, `src/lib/image/suggest-briefs.ts`, `src/lib/nvidia.ts`, `src/lib/tfes/tfes-docs.ts`, `src/lib/access.ts`, `src/lib/auth.ts`, `src/components/article-image-studio.tsx`, `prisma/schema.prisma` (Article model), `prisma/sql/20260801_add_article_gallery_json.sql`
-> Evidence: file inspection at `git rev-parse HEAD` = `e486c531e0ef1ade0091891ada594920de23fd1e` (repo root `liemch2/web`)
-> Last Audited: 2026-08-03
+> Evidence: file inspection at `git rev-parse HEAD` = `550a4c69ef426c252663b0507fcc91ac1d6e624c` (repo root `liemch2/web`)
+> Last Audited: 2026-08-04
 
 <!-- BEGIN: feature-content-articles-hero-image -->
 
 ## Business Intent
 
-Lets an editorial user attach illustration images (one "hero" cover image + up to 4 inline images) to an article without leaving the editor. It closes the loop from "article has text but no visuals" to "publish-ready with hero + inline art": an LLM proposes image briefs grounded in the article's actual thesis (`src/lib/image/suggest-briefs.ts:51-124`), the user edits the proposed English prompt, then a text-to-image model renders it and the result is spliced back into the clean-publish markdown automatically (`src/lib/image/gallery.ts:96-157`). Value: removes the manual stock-photo hunt and keeps illustrations thematically anchored to the article instead of generic stock filler (explicit anti-cliché rule at `src/lib/image/suggest-briefs.ts:81`).
+Lets an editorial user attach illustration images (one "hero" cover image + up to 4 inline images) to an article without leaving the editor. It closes the loop from "article has text but no visuals" to "publish-ready with hero + inline art": an LLM proposes image briefs grounded in the article's actual thesis via a two-pass draft-then-critique flow (`src/lib/image/suggest-briefs.ts:54-165`), the user edits the proposed English prompt, then a text-to-image model renders it and the result is spliced back into the clean-publish markdown automatically (`src/lib/image/gallery.ts:96-157`). Value: removes the manual stock-photo hunt and keeps illustrations thematically anchored to the article instead of generic stock filler (explicit anti-cliché rule at `src/lib/image/suggest-briefs.ts:88`).
 
 ## Actors / Roles
 
@@ -34,7 +34,7 @@ flowchart TD
     C -- found --> D{assertCanAccessArticle owner/admin?}
     D -- no --> E3[403 Không có quyền với bài này]
     D -- yes --> F{action}
-    F -- suggest --> G1[hydrateTfesOverrides + suggestImageBriefs via NVIDIA LLM]
+    F -- suggest --> G1[hydrateTfesOverrides + suggestImageBriefs: article-map draft pass, then LLM visual-grounding critique pass]
     G1 --> H1[Return ephemeral slots JSON, no DB write]
     F -- remove --> G2[Filter gallery by imageId, re-inject markdown]
     G2 --> H2[prisma.article.update gallery + hero fields]
@@ -74,7 +74,7 @@ flowchart TD
 | `Article` (`prisma/schema.prisma:47-100`) | `heroImageUrl`, `heroImageModel`, `heroImageAlt`, `heroPromptUsed` (String/Text, denormalized "current hero" snapshot) | Kept in sync with the first `role: "hero"` entry of `galleryJson` on every write path (`route.ts:73-83, 168-176`) |
 | `Article.galleryJson` (Text, added by `prisma/sql/20260801_add_article_gallery_json.sql`) | JSON-encoded `GalleryImage[]`, capped at `MAX_ARTICLE_IMAGES = 5` (`src/lib/image/gallery.ts:3, 30-45`) | Parsed/serialized only through `parseGalleryJson`/`serializeGallery`; not a relational table — no FK, no Prisma model of its own |
 | `Article.cleanPublish` (Text) | Markdown body; images are spliced in as `<!--pd-img:<id>-->\n![alt](url)` markers (`src/lib/image/gallery.ts:85-90, 96-157`) | Regenerated from `galleryJson` on every hero/gallery mutation — `cleanPublish` is a derived view, `galleryJson` is the source of truth for images |
-| `Article.heroBrief` (Text) | Freeform brief text; rewritten with the new concept/prompt/alt when a `role: "hero"` image is generated with a `conceptVi` (`route.ts:177-183`) | Also read as a fallback prompt source when generating without an override (`src/lib/image/hero-prompt.ts:78-115`) |
+| `Article.heroBrief` (Text) | Freeform brief text; rewritten with the new concept/prompt/alt when a `role: "hero"` image is generated with a `conceptVi` (`route.ts:177-183`) | Also read as a fallback prompt source when generating without an override (`src/lib/image/hero-prompt.ts:123-160`) |
 | `Article.createdById` → `User.id` | FK, nullable (`prisma/schema.prisma:90-91`) | Drives the ownership check in `assertCanAccessArticle` (`src/lib/access.ts:12-27`) |
 
 No dedicated `GalleryImage`/`HeroImage` DB table exists — the gallery is a JSON blob on `Article`, not a normalized entity.
@@ -85,7 +85,7 @@ No dedicated `GalleryImage`/`HeroImage` DB table exists — the gallery is a JSO
 |---|---|---|---|
 | NVIDIA FLUX.1-dev API (`ai.api.nvidia.com`) | 3rd-party (image generation) | Renders the actual image bytes for `model: "flux"` | Non-2xx or missing `NVIDIA_API_KEY` → thrown `Error`, caught by the route's top-level `try/catch` (`route.ts:22, 187-191`) and returned as `400 { error: message }`; a filtered/NSFW/empty-image result triggers one automatic retry with a generic topic-anchored fallback prompt before failing (`src/lib/image/hero.ts:187-206`) |
 | fal.ai Qwen-Image API (`fal.run`) | 3rd-party (image generation) | Renders the actual image bytes for `model: "qwen"` | Missing `FAL_KEY`/`FAL_API_KEY`, non-2xx, or empty result URL → thrown `Error` → same top-level `catch` → `400`; no retry logic (unlike FLUX) (`src/lib/image/hero.ts:209-238`) |
-| NVIDIA NIM chat-completions API, accessed via the `openai` npm SDK (`^7.1.0`, `package.json:26`) | 3rd-party (LLM / text, OpenAI-compatible API — **not** the actual pixel-generation call) | Powers the `suggest` action: produces the JSON list of image briefs (`promptEn`/`altVi`/`conceptVi`) that the user then edits and sends to `generate` (`src/lib/image/suggest-briefs.ts:51-124`, `src/lib/nvidia.ts:226-259`) | `chatCompletion()` retries transient 429/5xx/empty-content errors up to 2x with backoff, but timeouts are rethrown immediately (`src/lib/nvidia.ts:266-287`); on any unrecoverable failure, `suggestImageBriefs` still falls back to a deterministic single-slot brief built from `extractArticleThesis()` rather than surfacing a raw LLM error (`src/lib/image/suggest-briefs.ts:102-115`) — so this particular dependency degrades gracefully instead of failing the request |
+| NVIDIA NIM chat-completions API, accessed via the `openai` npm SDK (`^7.1.0`, `package.json:26`) | 3rd-party (LLM / text, OpenAI-compatible API — **not** the actual pixel-generation call) | Powers the `suggest` action: produces the JSON list of image briefs (`promptEn`/`altVi`/`conceptVi`) that the user then edits and sends to `generate` — now issued as two sequential LLM calls per request: a draft pass grounded on a per-section article map, then a "visual grounding check" critique/rewrite pass (`src/lib/image/suggest-briefs.ts:54-165`, `src/lib/nvidia.ts:226-259`) | `chatCompletion()` retries transient 429/5xx/empty-content errors up to 2x with backoff, but timeouts are rethrown immediately (`src/lib/nvidia.ts:266-287`); on any unrecoverable failure of the first draft pass, `suggestImageBriefs` still falls back to a deterministic single-slot brief built from `extractArticleThesis()` rather than surfacing a raw LLM error (`src/lib/image/suggest-briefs.ts:144-156`); if only the second critique pass fails (e.g. timeout), the first-pass draft slots are silently kept instead (`src/lib/image/suggest-briefs.ts:138-142`) — so this dependency degrades gracefully at both stages instead of failing the request |
 | Local disk / `public/generated/heroes/` (non-Vercel only) | Storage | Persists generated JPEGs to disk when not running on Vercel (`src/lib/image/hero.ts:262-278`) | Write failure silently falls back to embedding the image as a `data:` URL directly in the DB field instead of a file path (`src/lib/image/hero.ts:274-277`) |
 | Prisma / Postgres (`Article` table) | DB | Persists gallery JSON, hero snapshot fields, and `cleanPublish` | Not caught specially — a `prisma.article.update` failure bubbles up to the generic `catch` and returns `400` with the error message (`route.ts:187-191`) |
 
@@ -98,8 +98,10 @@ No dedicated `GalleryImage`/`HeroImage` DB table exists — the gallery is a JSO
 - `remove` requires `imageId`, else `400 "Thiếu imageId"` (`route.ts:67-69`).
 - On `remove`/`generate`, the denormalized `heroImage*` fields on `Article` are always resynced from the first `role: "hero"` gallery entry (or `null`/first-remaining image if no hero) so they never drift from `galleryJson` (`route.ts:73-83, 168-176`).
 - Every gallery mutation regenerates `cleanPublish` by stripping old `<!--pd-img:*-->` markers and re-inserting the current gallery (`injectGalleryIntoCleanPublish`, `src/lib/image/gallery.ts:96-157`) — `cleanPublish` image placement is never hand-edited, only derived.
-- Image-brief prompts from `suggestImageBriefs` are constrained against generic-stock clichés by an explicit ban list in the LLM instruction (`src/lib/image/suggest-briefs.ts:81`) and the first suggested slot is always forced to `role: "hero"` (`src/lib/image/suggest-briefs.ts:117-121`).
-- FLUX prompts are sanitized/grounded via `sanitizeFluxPrompt`/`resolveHeroPrompt`, which strip markdown, forbidden "no text/watermark/logo" phrasing, and generic-cliché text before falling back to a topic-anchored template (`src/lib/image/hero-prompt.ts:49-76, 156-169`).
+- Image-brief prompts from `suggestImageBriefs` are constrained against generic-stock clichés by an explicit ban list in the LLM instruction, now extended to also ban generic stock-tech objects (robot/server/chip/dashboard) unless the article's domain is actually about them (`src/lib/image/suggest-briefs.ts:87-88`), and the first suggested slot is always forced to `role: "hero"` (`src/lib/image/suggest-briefs.ts:158-162`).
+- `suggestImageBriefs` now grounds its draft against a structured per-section "article map" (opening → each `##` section → ending takeaway) built by the new `extractArticleVisualContext` (`src/lib/image/hero-prompt.ts:46-88`), replacing the previous raw-clipped-excerpt context; inline briefs must anchor to a specific, distinct section via `afterHeadingIndex`, and the hero brief must express the article's central conflict/takeaway rather than just the title's nouns (`src/lib/image/suggest-briefs.ts:84-90`).
+- After the first draft pass, `suggestImageBriefs` runs a second "visual grounding check" LLM pass that critiques/rewrites the candidate slots against the same anchoring rules; the rewritten slots are adopted only if the critique pass returns the same slot count, otherwise the original draft is kept unchanged (`src/lib/image/suggest-briefs.ts:109-143`).
+- FLUX prompts are sanitized/grounded via `sanitizeFluxPrompt`/`resolveHeroPrompt`, which strip markdown, forbidden "no text/watermark/logo" phrasing, and generic-cliché text before falling back to a topic-anchored template (`src/lib/image/hero-prompt.ts:94-121, 201-214`).
 
 > No linked REQ/BR document exists yet for this feature in `09-requirements/`. > TODO (cần Core/BA): xác nhận có cần tạo REQ/BR chính thức cho tính năng quản lý hero/gallery ảnh hay không.
 
@@ -118,7 +120,8 @@ No dedicated `GalleryImage`/`HeroImage` DB table exists — the gallery is a JSO
 | `FAL_KEY`/`FAL_API_KEY` unset | `Error` thrown before any HTTP call for `model: "qwen"`, surfaces as `400` (`src/lib/image/hero.ts:211-215`) | |
 | Image provider network failure / non-2xx | Route-level `catch` converts any thrown `Error` to `400 { error: message }` (`route.ts:187-191`); no automatic rollback needed since `prisma.article.update` hasn't run yet at that point | No retry for Qwen path; FLUX has the one black-image retry described above |
 | Disk write fails on non-Vercel deploy | Silently falls back to a `data:` base64 URL stored directly in the DB text field (`src/lib/image/hero.ts:274-277`) | `data:` URLs are deliberately excluded from being spliced into `cleanPublish` markdown (`src/lib/image/gallery.ts:107, 122-126, 140`) — they stay attached to the gallery record only |
-| `suggest` LLM call fails or returns unparseable JSON | Falls back to one deterministic thesis-anchored slot instead of erroring (`src/lib/image/suggest-briefs.ts:102-115`) | Request still returns `200` with `slots` |
+| `suggest` draft LLM call fails or returns unparseable JSON | Falls back to one deterministic thesis-anchored slot instead of erroring (`src/lib/image/suggest-briefs.ts:144-156`) | Request still returns `200` with `slots` |
+| `suggest` visual-grounding critique pass (second LLM call) times out or errors | First-pass draft slots are used as-is; the critique failure is swallowed, not surfaced to the caller (`src/lib/image/suggest-briefs.ts:138-142`) | Only reachable when the first pass already produced ≥1 slot |
 | `apply` action | Re-splices existing gallery into `cleanPublish` with no image change; only reachable by calling the API directly since no frontend code currently invokes it | > TODO (cần Core/BA): xác nhận `apply` có còn được UI nào khác dùng, hay là dead code cần dọn |
 
 ## Code Map
@@ -127,9 +130,9 @@ No dedicated `GalleryImage`/`HeroImage` DB table exists — the gallery is a JSO
 |---|---|---|
 | Controller / API | `src/app/api/articles/[id]/hero/route.ts` — `POST` | Auth + ownership guard, action dispatch (`suggest`/`generate`/`remove`/`apply`), DB persistence, response shaping |
 | Service / Logic | `src/lib/image/hero.ts` — `generateHeroImage`, `generateWithFlux`, `generateWithQwen`, `saveHeroImage` | Prompt resolution, calling the FLUX/Qwen image providers, saving the resulting image (disk or data URL) |
-| Service / Logic | `src/lib/image/hero-prompt.ts` — `resolveHeroPrompt`, `sanitizeFluxPrompt`, `extractArticleThesis` | Grounds/sanitizes the English image prompt and Vietnamese alt text against the article's real thesis |
+| Service / Logic | `src/lib/image/hero-prompt.ts` — `resolveHeroPrompt`, `sanitizeFluxPrompt`, `extractArticleThesis`, `extractArticleVisualContext` | Grounds/sanitizes the English image prompt and Vietnamese alt text against the article's real thesis; `extractArticleVisualContext` (new, `src/lib/image/hero-prompt.ts:46-88`) builds a per-section "article map" (opening → each `##` section → ending takeaway) consumed by `suggestImageBriefs` |
 | Service / Logic | `src/lib/image/gallery.ts` — `resolveGallery`, `serializeGallery`, `injectGalleryIntoCleanPublish`, `MAX_ARTICLE_IMAGES` | Gallery model, the 5-image cap, and markdown splice/strip logic |
-| Service / Logic | `src/lib/image/suggest-briefs.ts` — `suggestImageBriefs` | LLM-backed image-brief suggestion for the `suggest` action, with deterministic fallback |
+| Service / Logic | `src/lib/image/suggest-briefs.ts` — `suggestImageBriefs` | LLM-backed image-brief suggestion for the `suggest` action: draft pass grounded on the `extractArticleVisualContext` article map, then a second "visual grounding check" critique/rewrite pass, with a deterministic thesis-anchored fallback (`src/lib/image/suggest-briefs.ts:54-165`) |
 | Service / Logic | `src/lib/nvidia.ts` — `chatCompletion`, `getClient` | `openai` SDK client wired to the NVIDIA NIM OpenAI-compatible chat endpoint; retry/timeout handling |
 | Service / Logic | `src/lib/tfes/tfes-docs.ts` — `hydrateTfesOverrides` | Refreshes cached prompt/template overrides (used before `suggest` builds its system prompt) |
 | Auth / Access | `src/lib/auth.ts` — `requireUser`; `src/lib/access.ts` — `assertCanAccessArticle` | Session validation and article-ownership authorization |
@@ -139,7 +142,7 @@ No dedicated `GalleryImage`/`HeroImage` DB table exists — the gallery is a JSO
 
 ## Test / Verification
 
-- Log in as an `EDITOR`, open an article you created, click "Gợi ý từ bài" (suggest) → expect: `slots` array returned, no DB write, request succeeds even if the NVIDIA LLM call fails (fallback slot).
+- Log in as an `EDITOR`, open an article you created, click "Gợi ý từ bài" (suggest) → expect: `slots` array returned, no DB write; request still succeeds `200` if the first draft LLM call fails entirely (deterministic fallback slot), and still succeeds with the draft's own slots if only the second visual-grounding critique call fails.
 - Generate a hero image with `model: "flux"` → expect: `article.heroImageUrl`/`heroImageModel`/`heroImageAlt`/`heroPromptUsed` updated, `cleanPublish` contains a `<!--pd-img:...-->` marker, response `image.role === "hero"`.
 - Generate 5 inline images then attempt a 6th `generate` with `role: "inline"` → expect: `400 "Tối đa 5 ảnh / bài..."`.
 - Attempt any hero action on an article created by a different `EDITOR` user → expect: `403`.
@@ -160,5 +163,6 @@ No dedicated `GalleryImage`/`HeroImage` DB table exists — the gallery is a JSO
 | Version | Date | Workdoc | Summary | Updated By |
 |---|---|---|---|---|
 | v1.0.0 | 2026-08-03 | — | Tạo tài liệu feature ban đầu (kb-synthesize, onboarding) | kb-generate |
+| v1.0.1 | 2026-08-04 | — | Re-synced `e486c531`→`550a4c69` (no API surface change). `suggest` action now grounds briefs on a per-section "article map" (new `extractArticleVisualContext`, `src/lib/image/hero-prompt.ts:46-88`) instead of a raw clipped excerpt, and runs a second LLM "visual grounding check" critique/rewrite pass (`src/lib/image/suggest-briefs.ts:109-143`) before returning slots. Updated Main Flow, Business Rules, Dependencies, Edge Cases, Code Map, Test/Verification, and shifted all `hero-prompt.ts` line citations (+45 lines from the new function). | kb-generate |
 
 <!-- END: feature-content-articles-hero-image -->

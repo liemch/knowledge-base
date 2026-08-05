@@ -96,6 +96,7 @@ Entities owned by this service (Prisma models — full field-level detail in `13
 | `GET` | `/articles/:id` | `GET` | `—` | `src/app/api/articles/[id]/route.ts` |
 | `PATCH` | `/articles/:id` | `PATCH` | `—` | `src/app/api/articles/[id]/route.ts` |
 | `DELETE` | `/articles/:id` | `DELETE` | `—` | `src/app/api/articles/[id]/route.ts` |
+| `GET` | `/articles/:id/workflow` | `GET` | `—` | `src/app/api/articles/[id]/workflow/route.ts` |
 | `POST` | `/articles/:id/actions` | `POST` | `—` | `src/app/api/articles/[id]/actions/route.ts` |
 | `POST` | `/articles/:id/hero` | `POST` | `—` | `src/app/api/articles/[id]/hero/route.ts` |
 | `GET` | `/digests/:id` | `GET` | `—` | `src/app/api/digests/[id]/route.ts` |
@@ -110,6 +111,8 @@ Entities owned by this service (Prisma models — full field-level detail in `13
 | `DELETE` | `/series/:id` | `DELETE` | `—` | `src/app/api/series/[id]/route.ts` |
 | `GET` | `/settings/auto-write` | `GET` | `—` | `src/app/api/settings/auto-write/route.ts` |
 | `PUT` | `/settings/auto-write` | `PUT` | `—` | `src/app/api/settings/auto-write/route.ts` |
+| `GET` | `/settings/article-shapes` | `GET` | `—` | `src/app/api/settings/article-shapes/route.ts` |
+| `PUT` | `/settings/article-shapes` | `PUT` | `—` | `src/app/api/settings/article-shapes/route.ts` |
 | `POST` | `/settings/suggest-seeds` | `POST` | `—` | `src/app/api/settings/suggest-seeds/route.ts` |
 | `GET` | `/settings/tfes-docs` | `GET` | `—` | `src/app/api/settings/tfes-docs/route.ts` |
 | `PUT` | `/settings/tfes-docs` | `PUT` | `—` | `src/app/api/settings/tfes-docs/route.ts` |

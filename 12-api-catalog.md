@@ -59,6 +59,7 @@ updated: '2026-08-03'
 | `web` | `GET` | `/articles/:id` | `GET` | `—` | `src/app/api/articles/[id]/route.ts` |
 | `web` | `PATCH` | `/articles/:id` | `PATCH` | `—` | `src/app/api/articles/[id]/route.ts` |
 | `web` | `DELETE` | `/articles/:id` | `DELETE` | `—` | `src/app/api/articles/[id]/route.ts` |
+| `web` | `GET` | `/articles/:id/workflow` | `GET` | `—` | `src/app/api/articles/[id]/workflow/route.ts` |
 | `web` | `POST` | `/articles/:id/actions` | `POST` | `—` | `src/app/api/articles/[id]/actions/route.ts` |
 | `web` | `POST` | `/articles/:id/hero` | `POST` | `—` | `src/app/api/articles/[id]/hero/route.ts` |
 | `web` | `GET` | `/digests/:id` | `GET` | `—` | `src/app/api/digests/[id]/route.ts` |
@@ -73,6 +74,8 @@ updated: '2026-08-03'
 | `web` | `DELETE` | `/series/:id` | `DELETE` | `—` | `src/app/api/series/[id]/route.ts` |
 | `web` | `GET` | `/settings/auto-write` | `GET` | `—` | `src/app/api/settings/auto-write/route.ts` |
 | `web` | `PUT` | `/settings/auto-write` | `PUT` | `—` | `src/app/api/settings/auto-write/route.ts` |
+| `web` | `GET` | `/settings/article-shapes` | `GET` | `—` | `src/app/api/settings/article-shapes/route.ts` |
+| `web` | `PUT` | `/settings/article-shapes` | `PUT` | `—` | `src/app/api/settings/article-shapes/route.ts` |
 | `web` | `POST` | `/settings/suggest-seeds` | `POST` | `—` | `src/app/api/settings/suggest-seeds/route.ts` |
 | `web` | `GET` | `/settings/tfes-docs` | `GET` | `—` | `src/app/api/settings/tfes-docs/route.ts` |
 | `web` | `PUT` | `/settings/tfes-docs` | `PUT` | `—` | `src/app/api/settings/tfes-docs/route.ts` |
