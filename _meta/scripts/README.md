@@ -22,3 +22,7 @@ Run any script with `--help` for usage. All scripts resolve the KB root by walki
 `manifest-query.py` — tìm/lấy đúng entry trong `manifest.yml`, không đọc cả file.
 
 `audit-cache.py` — `/kb-audit` chỉ chấm lại doc đã đổi, doc có code trích dẫn đã đổi, hoặc khi rubric đổi.
+
+`citations.py` — kiểm trích dẫn `file:line` bằng git (`check`) và liệt kê doc cần mở khi sync (`impact`).
+
+`doc-size.py` — cảnh báo doc quá lớn. `gen-knowledge.py --split-endpoints` chuyển bảng endpoint sang `services/generated/`.

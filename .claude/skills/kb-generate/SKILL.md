@@ -658,6 +658,12 @@ Mất điện / đổi session giữa chừng → checkpoint còn `status: in-pr
    git -C ../<repo> log --oneline <scanned_at_commit>..HEAD
    git -C ../<repo> diff --stat <scanned_at_commit>..HEAD
    ```
+   Sau khi re-scan (mục 3), **chỉ mở các doc mà lệnh sau liệt kê** — không đọc lại toàn bộ KB:
+   ```bash
+   ./_meta/scripts/citations.py impact          # doc bị ảnh hưởng + file code chưa doc nào nhắc
+   ./_meta/scripts/citations.py check <doc>     # đúng dòng nào: moved (sửa số dòng) / changed (đọc lại) / missing
+   ```
+   Chạy trước khi ghi `scanned_at_commit` mới (đó là mốc so sánh).
 3. Re-scan (có thể chỉ 1 service cho nhanh): `scan-code.py --service <id> ...` rồi
    chạy lại add-anchors + gen-knowledge + diff-manifest (Bước 3).
 4. Drift mới có `undocumented` → review feature như Bước 4 (hỏi user).

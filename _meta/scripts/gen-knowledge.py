@@ -109,13 +109,71 @@ def replace_block(text: str, anchor: str, body: str) -> tuple[str, bool]:
     return new, True
 
 
+def generated_file(service_id: str, kind: str) -> Path:
+    return SERVICES_DIR / "generated" / f"{service_id}-{kind}.md"
+
+
+def split_endpoints(service_id: str) -> None:
+    """Move the endpoint table out of the service doc, leaving a pointer."""
+    doc, out = SERVICES_DIR / f"{service_id}.md", generated_file(service_id, "endpoints")
+    anchor = f"scan-endpoints-{service_id}"
+    text = doc.read_text(encoding="utf-8")
+    match = re.search(rf"<!-- BEGIN: {re.escape(anchor)} -->.*?<!-- END: {re.escape(anchor)} -->", text, re.DOTALL)
+    if out.exists() or not match:
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        f"# {service_id} — endpoints (generated)\n\nDo not edit. Search it, do not read it whole.\n\n{match.group(0)}\n",
+        encoding="utf-8",
+    )
+    pointer = f"Bảng endpoint tự sinh: [`generated/{out.name}`](generated/{out.name}) — dùng grep, đừng đọc cả file."
+    doc.write_text(text[: match.start()] + pointer + text[match.end():], encoding="utf-8")
+
+
+def render_tables(rows: Iterable[dict]) -> str:
+    out = ["| Entity | Schema | Table | Declared by | File |", "|--------|--------|-------|-------------|------|"]
+    for r in sorted(rows, key=lambda r: (r["context"], r["entity"])):
+        out.append(f"| `{r['entity']}` | `{r.get('schema') or '—'}` | `{r['table']}` | {r['source']} | `{r['file']}` |")
+    return "\n".join(out) + "\n"
+
+
+def render_topics(rows: Iterable[dict]) -> str:
+    out = ["| Topic key | File |", "|-----------|------|"]
+    out += [f"| `{r['key']}` | `{r['file']}` |" for r in rows]
+    return "\n".join(out) + "\n"
+
+
+def write_data_files(service_id: str, service_scan: dict, dry_run: bool) -> "list[str]":
+    """Wholly generated table/topic references, only when the scan found any."""
+    written = []
+    for kind, render in (("tables", render_tables), ("topics", render_topics)):
+        rows = service_scan.get(kind)
+        if not rows:
+            continue
+        out = generated_file(service_id, kind)
+        written.append(out.name)
+        if not dry_run:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(f"# {service_id} — {kind} (generated)\n\nDo not edit.\n\n{render(rows)}", encoding="utf-8")
+    return written
+
+
 def update_service_doc(service_id: str, service_scan: dict, dry_run: bool) -> str:
     f = SERVICES_DIR / f"{service_id}.md"
     if not f.exists():
         return f"⚠ missing service doc: {f.relative_to(KNOWLEDGE_ROOT)} (copy services/_template.md first)"
 
     text = f.read_text(encoding="utf-8")
-    changed_blocks = []
+    changed_blocks = write_data_files(service_id, service_scan, dry_run)
+
+    split = generated_file(service_id, "endpoints")
+    if split.exists():
+        anchor = f"scan-endpoints-{service_id}"
+        out, did = replace_block(split.read_text(encoding="utf-8"), anchor, render_endpoints(service_scan.get("endpoints", [])))
+        if did:
+            changed_blocks.append(split.name)
+            if not dry_run:
+                split.write_text(out, encoding="utf-8")
 
     for anchor, body in [
         (f"scan-endpoints-{service_id}", render_endpoints(service_scan.get("endpoints", []))),
@@ -226,6 +284,8 @@ def main() -> int:
         action="store_true",
         help="Skip the project-wide 12-api-catalog.md anchors (service docs only)",
     )
+    p.add_argument("--split-endpoints", action="store_true",
+                   help="Move each endpoint table to services/generated/ (one-time)")
     args = p.parse_args()
 
     scan = load_scan(args.scan)
@@ -239,6 +299,8 @@ def main() -> int:
 
     sys.stderr.write(f"Updating {len(services)} service doc(s) — dry_run={args.dry_run}\n")
     for sid, svc in services.items():
+        if args.split_endpoints and not args.dry_run and svc.get("endpoints"):
+            split_endpoints(sid)
         sys.stderr.write(update_service_doc(sid, svc, args.dry_run) + "\n")
 
     if not args.skip_catalog and not args.service:

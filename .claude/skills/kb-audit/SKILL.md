@@ -50,6 +50,9 @@ Script đọc chuẩn từ `_meta/benchmark/kb-expectations.yml`, chấm 9 check
 - Chỉ giao cho judge các doc ở dòng `judge`. Doc `cached` lấy nguyên điểm cũ vào bảng (đánh dấu `cached`),
   **không** mở lại. Gồm cả 00-14: Pass G dùng kết quả cached cho file không đổi.
 - `judge = 0` → bỏ phần chấm per-doc; Pass G + Task 5 vẫn chạy.
+- Độ đúng của trích dẫn `file:line` **không** giao cho agent: chạy `./_meta/scripts/citations.py check` và đưa các
+  dòng `changed` / `missing` / `out-of-range` vào REQUIRED FIXES (kể cả doc `cached`).
+- Chạy thêm `./_meta/scripts/doc-size.py` và liệt kê doc quá cỡ.
 - Sau khi gộp kết quả, ghi lại điểm vừa chấm:
 
 ```bash

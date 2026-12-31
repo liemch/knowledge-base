@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""
+citations.py — Check the `File.ext:line` citations in the docs with git, not with an agent.
+
+Baseline = the commit each service was last synced at (kb-sync-state.yml).
+Current  = the commit of the latest scan (_meta/snapshots/latest.json).
+
+Usage:
+    ./_meta/scripts/citations.py check  [--json] [doc ...]   # which citations are still right
+    ./_meta/scripts/citations.py impact [--json]             # which docs a sync must open
+
+Statuses: ok · moved (same code, new line number) · changed (cited lines edited)
+          · missing (file gone) · out-of-range (line past end of file).
+Only citations that name a file are checked; a bare ":123" is not.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from kb_tools.roots import kb_root
+
+DOC_GLOBS = ("services/*.md", "docs/features/*.md", "[01][0-9]-*.md", "diagrams/*.md", "runbooks/*.md")
+_EXT = r"(?:cs|tsx|ts|jsx|js|py|java|kt|go|dart|sql)"
+CITATION_RE = re.compile(rf"([\w./…-]*[\w-]\.{_EXT})\b(?::(\d+)(?:\s*[-–]\s*(\d+))?)?")
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
+_TEST_RE = re.compile(r"(^|/)(tests?|__tests__)/|\.test\.|\.spec\.|Tests?\.cs$", re.IGNORECASE)
+MAX_AMBIGUOUS = 3
+
+
+def _git(repo: str, *args: str) -> "str | None":
+    proc = subprocess.run(["git", "-C", repo, *args], capture_output=True, timeout=300)
+    return proc.stdout.decode("utf-8", errors="replace") if proc.returncode == 0 else None
+
+
+class Repo:
+    def __init__(self, sid: str, path: str, current: str, baseline: str):
+        self.sid, self.path, self.current, self.baseline = sid, path, current, baseline
+        listing = _git(path, "ls-tree", "-r", "--name-only", current)
+        if listing is None:
+            raise ValueError(f"{sid}: cannot read commit {current[:12]} in {path}")
+        self.files: dict[str, list[str]] = {}
+        for name in listing.splitlines():
+            self.files.setdefault(name.rsplit("/", 1)[-1], []).append(name)
+        changed = _git(path, "diff", "--name-only", "--no-renames", baseline, current)
+        if changed is None:
+            raise ValueError(f"{sid}: cannot diff {baseline[:12]}..{current[:12]}")
+        self.changed = set(changed.splitlines())
+        self._lengths: dict[str, int] = {}
+        self._hunks: dict[str, list[tuple[int, int, int, int]]] = {}
+
+    def length(self, path: str) -> int:
+        if path not in self._lengths:
+            text = _git(self.path, "show", f"{self.current}:{path}") or ""
+            self._lengths[path] = len(text.splitlines())
+        return self._lengths[path]
+
+    def hunks(self, path: str) -> "list[tuple[int, int, int, int]]":
+        if path not in self._hunks:
+            diff = _git(self.path, "diff", "-U0", "--no-renames", self.baseline, self.current, "--", path) or ""
+            self._hunks[path] = [
+                (int(a), 1 if b == "" else int(b), int(c), 1 if d == "" else int(d))
+                for a, b, c, d in (m.groups("") for m in _HUNK_RE.finditer(diff))
+            ]
+        return self._hunks[path]
+
+
+def shift(hunks: "list[tuple[int, int, int, int]]", first: int, last: int) -> "int | None":
+    """Line offset of the cited range, or None when the range itself was edited."""
+    offset = 0
+    for old_start, old_len, _, new_len in hunks:
+        if old_len == 0:  # pure insertion after old_start
+            if old_start < first:
+                offset += new_len
+            elif old_start < last:
+                return None
+        elif old_start + old_len - 1 < first:
+            offset += new_len - old_len
+        elif old_start <= last:
+            return None
+    return offset
+
+
+def load_repos(root: Path) -> "list[Repo]":
+    snap = json.loads((root / "_meta" / "snapshots" / "latest.json").read_text(encoding="utf-8"))
+    state_path = root / "_meta" / "state" / "kb-sync-state.yml"
+    state = yaml.safe_load(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+    baseline = {s["id"]: s.get("scanned_at_commit") for s in (state or {}).get("services", [])}
+    code_root = Path(snap.get("code_root", "."))
+    repos = []
+    for sid, svc in snap.get("services", {}).items():
+        current = svc.get("source_commit")
+        if current and current != "unknown":
+            repos.append(Repo(sid, str(code_root / svc["path"]), current, baseline.get(sid) or current))
+    if not repos:
+        raise ValueError("no scanned git repo in the snapshot — run scan-code.py first")
+    return repos
+
+
+def candidates(repos: "list[Repo]", cited: str) -> "list[tuple[Repo, str]]":
+    """Files a citation may point at; a partial path narrows by suffix."""
+    tail = re.split(r"(?:\.\.\.|…)/?", cited)[-1].lstrip("./")
+    name = tail.rsplit("/", 1)[-1]
+    found = [(r, p) for r in repos for p in r.files.get(name, [])]
+    narrowed = [(r, p) for r, p in found if p == tail or p.endswith("/" + tail) or tail.endswith("/" + p)]
+    return narrowed or found
+
+
+def status_of(repos: "list[Repo]", cited: str, first: "int | None", last: "int | None") -> "tuple[str, str]":
+    found = candidates(repos, cited)
+    if not found:
+        return "missing", ""
+    if first is None:
+        return "ok", ""
+    end = last or first
+    results = []
+    for repo, path in found:
+        if path in repo.changed:
+            offset = shift(repo.hunks(path), first, end)
+            if offset is None:
+                results.append(("changed", path))
+                continue
+            if offset:
+                new = f"{first + offset}-{end + offset}" if last else str(first + offset)
+                results.append(("moved", f"{path}:{new}"))
+                continue
+        results.append(("ok" if end <= repo.length(path) else "out-of-range", path))
+    # An ambiguous base name counts as right when any candidate is right.
+    for wanted in ("ok", "moved", "changed", "out-of-range"):
+        for result in results:
+            if result[0] == wanted:
+                return result
+    return results[0]
+
+
+def docs(root: Path) -> "list[str]":
+    return sorted({
+        p.relative_to(root).as_posix()
+        for pattern in DOC_GLOBS for p in root.glob(pattern) if p.name != "README.md"
+    })
+
+
+def check(root: Path, repos: "list[Repo]", only: "list[str] | None" = None) -> dict:
+    report = {}
+    for doc in only or docs(root):
+        text = (root / doc).read_text(encoding="utf-8")
+        counts: dict[str, int] = {}
+        problems = []
+        for m in CITATION_RE.finditer(text):
+            cited, first, last = m.group(1), m.group(2), m.group(3)
+            status, where = status_of(repos, cited, int(first) if first else None, int(last) if last else None)
+            counts[status] = counts.get(status, 0) + 1
+            if status != "ok":
+                problems.append({
+                    "line": text.count("\n", 0, m.start()) + 1,
+                    "cited": m.group(0), "status": status, "now": where,
+                })
+        report[doc] = {"counts": counts, "problems": problems}
+    return report
+
+
+def impact(root: Path, repos: "list[Repo]") -> dict:
+    """Docs citing changed files, and changed source files no doc mentions."""
+    affected: dict[str, list[str]] = {}
+    mentioned: set[tuple[str, str]] = set()
+    gone: set[str] = set()  # cited names no longer in the code
+    for doc in docs(root):
+        text = (root / doc).read_text(encoding="utf-8")
+        hits: set[str] = set()
+        for cited in {m.group(1) for m in CITATION_RE.finditer(text)}:
+            found = candidates(repos, cited)
+            # A vague base name (index.tsx) would pull in every doc: skip it.
+            if len(found) > MAX_AMBIGUOUS:
+                continue
+            for repo, path in found:
+                mentioned.add((repo.sid, path))
+                if path in repo.changed:
+                    hits.add(path)
+            if not found:
+                gone.add(cited.rsplit("/", 1)[-1])
+                hits.add(f"{cited} (not in code)")
+        if hits:
+            affected[doc] = sorted(hits)
+    source = re.compile(rf"\.{_EXT}$")
+    uncited = {
+        repo.sid: sorted(
+            p for p in repo.changed
+            if source.search(p) and not _TEST_RE.search(p) and (repo.sid, p) not in mentioned and p.rsplit("/", 1)[-1] not in gone
+        )
+        for repo in repos
+    }
+    return {"docs": affected, "uncited": uncited, "total_docs": len(docs(root))}
+
+
+def main(argv: "list[str] | None" = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    parser.add_argument("--root", type=Path, default=None)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p_check = sub.add_parser("check")
+    p_check.add_argument("docs", nargs="*")
+    p_check.add_argument("--json", action="store_true")
+    sub.add_parser("impact").add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    root = args.root or kb_root(Path(__file__).resolve())
+    try:
+        repos = load_repos(root)
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"✗ {exc}\n")
+        return 1
+
+    if args.cmd == "check":
+        report = check(root, repos, args.docs or None)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=1))
+            return 0
+        total: dict[str, int] = {}
+        for doc, data in report.items():
+            for status, n in data["counts"].items():
+                total[status] = total.get(status, 0) + n
+            bad = {k: v for k, v in data["counts"].items() if k != "ok"}
+            if bad:
+                print(f"{doc}  " + " ".join(f"{k}={v}" for k, v in sorted(bad.items())))
+        print("TOTAL " + " ".join(f"{k}={v}" for k, v in sorted(total.items())))
+        return 0
+
+    result = impact(root, repos)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0
+    print(f"Docs to open: {len(result['docs'])}/{result['total_docs']}")
+    for doc, hits in sorted(result["docs"].items(), key=lambda kv: -len(kv[1])):
+        print(f"  {doc}  ({len(hits)}) " + ", ".join(h.rsplit('/', 1)[-1] for h in hits[:4]))
+    for sid, files in result["uncited"].items():
+        print(f"Changed but cited by no doc — {sid}: {len(files)}")
+        for name in files[:15]:
+            print(f"  {name}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

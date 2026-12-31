@@ -2,11 +2,9 @@
 """
 audit-cache.py — Re-judge only the docs that need it in `/kb-audit` Panel B.
 
-A cached result stays valid while ALL of these hold:
-  * the doc itself is unchanged,
-  * the rubric (docs/benchmark.md + the judge agent) is unchanged,
-  * no source file the doc cites changed since the commit it was judged against
-    (commits come from _meta/snapshots/latest.json).
+A cached result stays valid while the doc and the rubric (docs/benchmark.md +
+the judge agent) are unchanged. Whether the code a doc cites has moved on is
+checked by citations.py, without an agent.
 
 Usage:
     ./_meta/scripts/audit-cache.py plan [--all] [--json]
@@ -18,8 +16,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -28,8 +24,6 @@ from kb_tools.roots import kb_root
 
 DOC_GLOBS = ("services/*.md", "docs/features/*.md", "[01][0-9]-*.md")
 RUBRIC_FILES = ("docs/benchmark.md", "agents/kb-benchmark-judge.md")
-_CITED_RE = re.compile(r"([\w.-]+\.(?:cs|ts|tsx|js|jsx|py|java|kt|go|dart|sql))\b")
-
 
 def _sha(*texts: str) -> str:
     digest = hashlib.sha256()
@@ -64,33 +58,9 @@ def docs(root: Path) -> list[str]:
     return sorted(found)
 
 
-def sources(root: Path) -> dict[str, dict]:
-    """service id -> {repo, commit} from the latest scan snapshot."""
-    snap = _load(root / "_meta" / "snapshots" / "latest.json")
-    code_root = Path(snap.get("code_root", "."))
-    return {
-        sid: {"repo": str(code_root / svc.get("path", "")), "commit": svc["source_commit"]}
-        for sid, svc in (snap.get("services") or {}).items()
-        if svc.get("source_commit") not in (None, "", "unknown")
-    }
-
-
-def changed_names(repo: str, old: str, new: str) -> "set[str] | None":
-    """Base names of files changed between two commits; None when git cannot tell."""
-    proc = subprocess.run(
-        ["git", "-C", repo, "diff", "--name-only", "--no-renames", old, new],
-        capture_output=True, text=True, timeout=120,
-    )
-    if proc.returncode != 0:
-        return None
-    return {Path(line).name for line in proc.stdout.splitlines() if line}
-
-
 def plan(root: Path, judge_all: bool = False) -> dict:
     cache = _load(_cache_path(root))
     rubric = _sha(*(_read(root / f) for f in RUBRIC_FILES))
-    current = sources(root)
-    diffs: dict[tuple[str, str], "set[str] | None"] = {}
     stale: dict[str, str] = {}
     cached: dict[str, dict] = {}
 
@@ -106,31 +76,11 @@ def plan(root: Path, judge_all: bool = False) -> dict:
             reason = "doc changed"
         elif entry.get("rubric") != rubric:
             reason = "rubric changed"
-        else:
-            cited = set(_CITED_RE.findall(text))
-            for sid, now in current.items():
-                old = entry.get("commits", {}).get(sid)
-                if old == now["commit"] or not cited:
-                    continue
-                if not old:
-                    reason = f"no judged commit for {sid}"
-                    break
-                key = (sid, old)
-                if key not in diffs:
-                    diffs[key] = changed_names(now["repo"], old, now["commit"])
-                changed = diffs[key]
-                if changed is None:
-                    reason = f"cannot diff {sid}"
-                    break
-                hit = sorted(cited & changed)
-                if hit:
-                    reason = f"cited code changed: {', '.join(hit[:3])}"
-                    break
         if reason:
             stale[doc] = reason
         else:
             cached[doc] = {"result": entry["result"], "note": entry.get("note", "")}
-    return {"judge": stale, "cached": cached, "code_tracked": bool(current)}
+    return {"judge": stale, "cached": cached}
 
 
 def record(root: Path, results: dict) -> int:
@@ -140,10 +90,9 @@ def record(root: Path, results: dict) -> int:
         raise ValueError(f"not an audited doc: {', '.join(unknown)}")
     cache = {k: v for k, v in _load(_cache_path(root)).items() if k in known}
     rubric = _sha(*(_read(root / f) for f in RUBRIC_FILES))
-    commits = {sid: s["commit"] for sid, s in sources(root).items()}
     for doc, value in results.items():
         cache[doc] = {
-            "doc": _sha(_read(root / doc)), "rubric": rubric, "commits": commits,
+            "doc": _sha(_read(root / doc)), "rubric": rubric,
             "result": value["result"], "note": value.get("note", ""),
         }
     path = _cache_path(root)
@@ -176,8 +125,7 @@ def main(argv: "list[str] | None" = None) -> int:
     if args.json:
         print(json.dumps(out, ensure_ascii=False, indent=1))
         return 0
-    print(f"JUDGE {len(out['judge'])} · CACHED {len(out['cached'])}"
-          + ("" if out["code_tracked"] else " · ⚠ no scan snapshot: code changes not tracked"))
+    print(f"JUDGE {len(out['judge'])} · CACHED {len(out['cached'])}")
     for doc, reason in out["judge"].items():
         print(f"  judge   {doc}  ({reason})")
     for doc, value in out["cached"].items():

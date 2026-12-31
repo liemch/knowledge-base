@@ -77,6 +77,8 @@ def ensure_anchors(service_id: str, dry_run: bool, extra_kinds: tuple = ()) -> s
     entries = [
         (f"{kind}-{service_id}", kind.replace("scan-", "").title())
         for kind in ANCHOR_KINDS + tuple(extra_kinds)
+        # The endpoint table may have been moved to services/generated/.
+        if not (kind == "scan-endpoints" and (SERVICES_DIR / "generated" / f"{service_id}-endpoints.md").exists())
     ]
     added = _ensure_anchor_blocks(f, entries, "## Auto-managed scan output", dry_run)
     if not added:
