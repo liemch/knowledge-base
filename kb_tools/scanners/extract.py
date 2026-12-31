@@ -13,9 +13,9 @@ from typing import Iterable
 
 from ..fsutil import read_text, walk_files
 from ..inventory import Endpoint, ServiceInventory, WebRoute, Worker
+from .regex_scanners import HTTP_VERB_RE
 
 _CONST_RE = re.compile(r'const\s+string\s+(\w+)\s*=\s*([^;]+);')
-_VERB_RE = re.compile(r'^\s*\[Http(?:Get|Post|Put|Delete|Patch)\b', re.MULTILINE)
 _CLASS_RE = re.compile(r'(?m)^\s*public\s+(?:(?:partial|sealed|abstract)\s+)*class\s')
 
 
@@ -101,7 +101,7 @@ def _permissions(inv: ServiceInventory, files: dict[str, str], spec: dict) -> No
         if not endpoints:
             continue
         # The detector emits one endpoint per verb attribute, in source order.
-        verbs = list(_VERB_RE.finditer(text))
+        verbs = list(HTTP_VERB_RE.finditer(text))
         if len(verbs) != len(endpoints):
             inv.notes.append(f"permission per endpoint skipped (verb count mismatch): {rel}")
             continue
