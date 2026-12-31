@@ -102,6 +102,16 @@ def test_ref_scans_committed_code_not_working_tree(workspace):
     assert api["workers"]
 
 
+def test_link_leaving_the_repo_is_skipped(workspace):
+    repo = workspace.parent / "api"
+    (repo / "outside.md").symlink_to("../kb/_meta/config/scan-config.yml")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "link")
+    with checkout_ref(repo, "main") as (tree, _):
+        assert not (tree / "outside.md").exists()
+        assert (tree / "Jobs.cs").is_file()
+
+
 def test_unknown_ref_is_refused(workspace):
     with pytest.raises(ValueError), checkout_ref(workspace.parent / "api", "origin/nope"):
         pass

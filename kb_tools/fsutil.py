@@ -21,6 +21,14 @@ def read_text(p: Path) -> str:
         return ""
 
 
+def _skip_unsafe(member: tarfile.TarInfo, dest: str) -> "tarfile.TarInfo | None":
+    """``data`` filter that drops unsafe members (e.g. links leaving the repo)."""
+    try:
+        return tarfile.data_filter(member, dest)
+    except tarfile.FilterError:
+        return None
+
+
 @contextmanager
 def checkout_ref(repo_dir: Path, ref: str) -> "Iterator[tuple[Path, str]]":
     """Export ``ref`` of the repo to a temp dir; yield (dir, commit sha).
@@ -39,7 +47,7 @@ def checkout_ref(repo_dir: Path, ref: str) -> "Iterator[tuple[Path, str]]":
         )
         target = Path(tmp) / "src"
         with tarfile.open(archive) as tar:
-            tar.extractall(target, filter="data")
+            tar.extractall(target, filter=_skip_unsafe)
         yield target, rev
 
 
