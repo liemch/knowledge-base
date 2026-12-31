@@ -77,6 +77,15 @@ def test_naming_patterns_are_not_citations():
     assert [m.group(0) for m in cite.citations(text)] == [".../Pay.cs:3"]
 
 
+def test_the_kbs_own_scripts_are_not_source_citations(kb):
+    (kb / "_meta/scripts").mkdir(parents=True)
+    (kb / "_meta/scripts/gen-knowledge.py").write_text("", encoding="utf-8")
+    (kb / "docs/features/other.md").write_text("run `_meta/scripts/gen-knowledge.py`", encoding="utf-8")
+    repos = cite.load_repos(kb)
+    assert cite.check(kb, repos)["docs/features/other.md"]["problems"] == []
+    assert "docs/features/other.md" not in cite.impact(kb, repos)["docs"]
+
+
 def test_impact_lists_only_affected_docs_and_uncited_changes(kb):
     result = cite.impact(kb, cite.load_repos(kb))
     assert list(result["docs"]) == ["docs/features/pay.md"]

@@ -157,14 +157,23 @@ def docs(root: Path) -> "list[str]":
     })
 
 
+def kb_own_files(root: Path) -> "set[str]":
+    """Docs also cite the KB's own scripts; those are not source citations."""
+    folders = ("_meta", "kb_tools", "scripts", "tests", ".claude")
+    return {p.name for folder in folders for p in (root / folder).rglob("*.py")}
+
+
 def check(root: Path, repos: "list[Repo]", only: "list[str] | None" = None) -> dict:
     report = {}
+    own = kb_own_files(root)
     for doc in only or docs(root):
         text = (root / doc).read_text(encoding="utf-8")
         counts: dict[str, int] = {}
         problems = []
         for m in citations(text):
             cited, first, last = m.group(1), m.group(2), m.group(3)
+            if cited.rsplit("/", 1)[-1] in own and not candidates(repos, cited):
+                continue
             status, where = status_of(repos, cited, int(first) if first else None, int(last) if last else None)
             counts[status] = counts.get(status, 0) + 1
             if status != "ok":
@@ -181,11 +190,14 @@ def impact(root: Path, repos: "list[Repo]") -> dict:
     affected: dict[str, list[str]] = {}
     mentioned: set[tuple[str, str]] = set()
     gone: set[str] = set()  # cited names no longer in the code
+    own = kb_own_files(root)
     for doc in docs(root):
         text = (root / doc).read_text(encoding="utf-8")
         hits: set[str] = set()
         for cited in {m.group(1) for m in citations(text)}:
             found = candidates(repos, cited)
+            if not found and cited.rsplit("/", 1)[-1] in own:
+                continue
             # A vague base name (index.tsx) would pull in every doc: skip it.
             if len(found) > MAX_AMBIGUOUS:
                 continue
