@@ -268,6 +268,18 @@ print(f"  engine_version={suite}, history reset to init@{today}")
 PY
 fi
 
+# ─── Remember the base this KB was cloned from ─────────────────────────────
+# /kb-update merges later improvements from here, even after `origin` points to the
+# project's own repo. Credentials inside the URL are dropped, never written.
+KBBASE="$REPO_ROOT/_meta/config/kb-base.yml"
+BASE_URL="$(git -C "$REPO_ROOT" config --get remote.origin.url 2>/dev/null | sed -E 's#://[^/@]+@#://#' || true)"
+if [[ ! -f "$KBBASE" && -n "$BASE_URL" ]] && BASE_SHA="$(git -C "$REPO_ROOT" rev-parse --verify -q HEAD)"; then
+  log "Recording the KB base (_meta/config/kb-base.yml)"
+  mkdir -p "$(dirname "$KBBASE")"
+  printf '%s\n' '# Bộ KB base mà KB này lấy công cụ về. `kb-update.py` đọc và ghi file này.' \
+    "source: \"$BASE_URL\"" 'ref: main' "commit: \"$BASE_SHA\"" 'skip: []' > "$KBBASE"
+fi
+
 # ─── Reset CHANGELOG.md to THIS project's own history ──────────────────────
 # CHANGELOG.md is cloned verbatim, so it still carries the ENGINE's development
 # history (kb_tools/, pipeline, versions 1.x — upstream's log, not this project's).

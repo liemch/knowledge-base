@@ -9,6 +9,7 @@
 ## [Unreleased]
 
 ### Added
+- `/kb-update` + `kb-update.py`: KB đã clone kéo được cải tiến từ base về, kể cả khi có `origin` riêng; `init-knowledge.sh` tự ghi nguồn vào `_meta/config/kb-base.yml`.
 - `kb-task.py`: dev gõ yêu cầu trực tiếp thì agent tự tra KB trước khi code, và biết dòng KB nào sai sau khi code; `docs/lessons/` giữ bài học theo feature; `report` cho tech lead.
 - `/kb-analyze-req` + `req-check.py`: tách URD/PRD thành REQ nháp có trích nguồn; BA sửa tài liệu thì biết REQ nào bị ảnh hưởng. `09-requirements/sources/` giữ tài liệu gốc.
 - `docx-to-md.py`: đọc file Word khi máy không có pandoc. `doc-read.py` nhận cả heading kiểu Google Docs.

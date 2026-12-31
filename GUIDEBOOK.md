@@ -196,6 +196,9 @@ từng bậc**, audit 2 lớp gác cổng before/after + tự rollback. Xem mụ
 ### Nhóm F — Sync với PM/BA qua Drive
 
 **`/kb-sync-drive`** (outbound: KB → Drive `knowledge-from-code/`, cho PM/BA đọc).
+**`/kb-update`** — kéo cải tiến từ KB base về KB đã clone, kể cả khi KB có `origin` riêng. Giữ tài liệu dự án và
+phần team đã sửa; file hai bên cùng sửa thì hỏi. `/kb-upgrade` chỉ còn cần khi KB quá cũ, phải chuyển chuẩn.
+
 **`/kb-analyze-req`** — tách URD/PRD thành REQ nháp có trích nguồn và câu hỏi cho BA; khi BA sửa tài liệu,
 chỉ ra REQ bị ảnh hưởng.
 
@@ -338,6 +341,7 @@ tạm không với tới được → **DỪNG hỏi**, KHÔNG tự migrate (mig
 - `citations.py` — kiểm trích dẫn `file:line` bằng git; liệt kê doc bị ảnh hưởng khi sync.
 - `sync-gate.py` — báo khi code đổi mà doc chưa đổi, theo `_meta/config/sync-map.yml`.
 - `kb-task.py` — trước khi code: quy tắc, file, bài học liên quan (`before`); sau khi code: dòng KB vừa sai (`after`); ghi bài học (`learn`); điểm yếu cho tech lead (`report`).
+- `kb-update.py` — ghép cải tiến từ KB base vào KB đã clone (`check`, `apply`, `pin`); nguồn ghi ở `_meta/config/kb-base.yml`.
 - `audit-cache.py` — nhớ điểm Panel B; chỉ chấm lại khi doc hoặc rubric đổi.
 - `doc-size.py` — cảnh báo doc quá to, kể cả `CLAUDE.md` / `AGENTS.md`.
 - `manifest-patch.py` — sửa manifest từng mục mà không ghi lại cả file.
@@ -436,6 +440,7 @@ docs (00-14/services/manifest)** trước khi archive → giữ 2-4 tuần.
 | Đẩy docs cho PM/BA đọc | `/kb-sync-drive` |
 | Lấy REQ PM/BA viết về | `/kb-sync-knowledge` |
 | Tách PRD thành REQ, hoặc xem bản PRD mới ảnh hưởng REQ nào | `/kb-analyze-req` |
+| KB đã clone, muốn lấy cải tiến mới từ KB base | `/kb-update` |
 
 > Khi chưa chắc: cứ chạy `kb-sync-status.py` (hoặc `/kb-generate` Bước S) — nó cho biết
 > KB đang ở trạng thái nào và nên làm gì tiếp.

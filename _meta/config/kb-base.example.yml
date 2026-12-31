@@ -1,0 +1,6 @@
+# Copy thành kb-base.yml, hoặc để `kb-update.py pin` tạo giúp.
+source: "<git URL của bộ KB base>"
+ref: main
+commit: "<commit của base mà KB này đã lấy về>"
+# Đường dẫn team tự giữ, không nhận từ base.
+skip: []

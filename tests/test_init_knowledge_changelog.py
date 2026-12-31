@@ -152,3 +152,12 @@ def test_reset_survives_changelog_without_preamble(kb: Path):
     assert MARKER in text
     assert "engine thing" not in text
     assert "Demo Platform" in text
+
+
+def test_init_records_the_base_without_credentials(kb: Path):
+    subprocess.run(["git", "remote", "add", "origin", "https://user:s3cret@git.example/kb.git"], cwd=kb, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=kb, check=True, capture_output=True, text=True).stdout.strip()
+    r = _init(kb)
+    assert r.returncode == 0, r.stderr
+    text = (kb / "_meta/config/kb-base.yml").read_text(encoding="utf-8")
+    assert 'source: "https://git.example/kb.git"' in text and head in text and "s3cret" not in text

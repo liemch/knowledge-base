@@ -105,7 +105,8 @@ Full descriptions: `.claude/skills/README.md` and `agents/README.md`.
 | Check the diff, then commit | `/kb-review`, then `/kb-commit` |
 | Generate or sync the KB from code | `/kb-generate` (scan only: `agents/kb-scan.md`, CI: `agents/scan-and-update.sh`) |
 | Score the whole KB | `/kb-audit` (content judge: `agents/kb-benchmark-judge.md`) |
-| Move to the latest template | `/kb-upgrade` |
+| Migrate an old KB to the current standard | `/kb-upgrade` |
+| Pull improvements from the KB base into this KB | `/kb-update` |
 | Exchange docs with PM/BA on Drive | `/kb-sync-drive` (out), `/kb-sync-knowledge` (in) |
 | Turn a URD/PRD into REQs, or see what a revised one changes | `/kb-analyze-req` |
 | Write an ADR / a runbook | `agents/kb-adr-author.md` / `agents/kb-runbook-author.md` |

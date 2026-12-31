@@ -141,6 +141,9 @@ Ngay TRƯỚC mỗi lệnh phá huỷ riêng lẻ, dừng lại và xác nhận 
 
 ## Bước D — (LUÔN CHẠY ĐẦU TIÊN) TỰ DETECT mode: MIGRATE hay UPGRADE
 
+> **Trước hết:** chỉ cần lấy cải tiến mới của base (KB có `origin` riêng, hoặc có `_meta/config/kb-base.yml`)
+> → dùng [`/kb-update`](../kb-update/SKILL.md). `origin/main` bên dưới phải là repo KB-template, không phải repo của team.
+
 > Người dùng chỉ gõ "tôi cần upgrade KB" / "dùng skill kb-upgrade" — skill TỰ kiểm tra, TỰ
 > phân loại, TỰ xử. KHÔNG bắt user chọn mode, KHÔNG bắt user chạy lệnh git trước.
 
