@@ -191,7 +191,7 @@ def scan_dotnet(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> S
 
     for cs in walk_files(root, ".cs", ignore):
         text = read_text(cs)
-        rel = str(cs.relative_to(root))
+        rel = cs.relative_to(root).as_posix()
 
         if "Controller" in cs.name and ("[ApiController]" in text or "ControllerBase" in text):
             ctrl_paths = _controller_routes(text)
@@ -269,13 +269,13 @@ def scan_typescript_react(svc: dict, root: Path, ignore: Iterable[str], tuning: 
     routes_glob = svc.get("routes_glob", "src/App.tsx")
     for candidate in root.glob(routes_glob):
         text = read_text(candidate)
-        rel = str(candidate.relative_to(root))
+        rel = candidate.relative_to(root).as_posix()
         for m in TS_ROUTE_RE.finditer(text):
             inv.web_routes.append(WebRoute(path=m.group(1), component=m.group(2), file=rel))
 
     state_glob = svc.get("state_glob", "src/**/*Slice.ts")
     for f in root.glob(state_glob):
-        if any(fnmatch.fnmatch(str(f.relative_to(root)), pat) for pat in ignore):
+        if any(fnmatch.fnmatch(f.relative_to(root).as_posix(), pat) for pat in ignore):
             continue
         text = read_text(f)
         for m in slice_re.finditer(text):
@@ -298,7 +298,7 @@ def scan_python(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> S
 
     for py in walk_files(root, ".py", ignore):
         text = read_text(py)
-        rel = str(py.relative_to(root))
+        rel = py.relative_to(root).as_posix()
 
         if framework in ("fastapi",):
             for m in PY_FASTAPI_RE.finditer(text):
@@ -337,10 +337,10 @@ def scan_go(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> Servi
     globs = svc.get("router_globs", ["**/*.go"])
     for g in globs:
         for gofile in root.glob(g):
-            if any(fnmatch.fnmatch(str(gofile.relative_to(root)), pat) for pat in ignore):
+            if any(fnmatch.fnmatch(gofile.relative_to(root).as_posix(), pat) for pat in ignore):
                 continue
             text = read_text(gofile)
-            rel = str(gofile.relative_to(root))
+            rel = gofile.relative_to(root).as_posix()
             for m in GO_HANDLE_RE.finditer(text):
                 verb = m.group(1).upper()
                 if verb == "HANDLEFUNC":
@@ -454,7 +454,7 @@ def scan_angular(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> 
     perm_consts = _ng_collect_perm_consts(root, ignore)
 
     for rf in root.glob(routing_glob):
-        rel = str(rf.relative_to(root))
+        rel = rf.relative_to(root).as_posix()
         if any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(str(rf), pat) for pat in ignore):
             continue
         text = _strip_ts_comments(read_text(rf))
@@ -489,7 +489,7 @@ def scan_angular(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> 
                     perms.add(app_code)
 
     for sf in root.glob(service_glob):
-        rel = str(sf.relative_to(root))
+        rel = sf.relative_to(root).as_posix()
         if any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(str(sf), pat) for pat in ignore):
             continue
         text = read_text(sf)
@@ -554,7 +554,7 @@ def scan_flutter(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> 
 
     rf = root / route_file
     if rf.exists():
-        rel = str(rf.relative_to(root))
+        rel = rf.relative_to(root).as_posix()
         text = read_text(rf)
         names = {m.group(1): m.group(2) for m in FL_ROUTE_CONST_RE.finditer(text)}
         for m in FL_CASE_RE.finditer(text):
@@ -567,7 +567,7 @@ def scan_flutter(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> 
 
     for dart in walk_files(root, ".dart", ignore):
         text = read_text(dart)
-        rel = str(dart.relative_to(root))
+        rel = dart.relative_to(root).as_posix()
 
         for m in FL_STATE_RE.finditer(text):
             name = m.group(1)

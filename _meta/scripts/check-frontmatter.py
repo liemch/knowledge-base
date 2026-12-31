@@ -232,7 +232,7 @@ def do_apply(force: bool) -> int:
         else:
             new_text = render_frontmatter(build_frontmatter(path.stem, body, today)) + text
         path.write_text(new_text, encoding="utf-8")
-        print(f"frontmatter written: {path.relative_to(KNOWLEDGE_ROOT)}")
+        print(f"frontmatter written: {path.relative_to(KNOWLEDGE_ROOT).as_posix()}")
         changed += 1
     print(f"\n{changed} doc(s) updated.")
     return 0
@@ -242,7 +242,7 @@ def do_check(as_json: bool) -> int:
     results: list[tuple[str, list[str]]] = []
     for path in target_docs():
         meta, _ = split_frontmatter(path.read_text(encoding="utf-8"))
-        rel = str(path.relative_to(KNOWLEDGE_ROOT))
+        rel = path.relative_to(KNOWLEDGE_ROOT).as_posix()
         results.append((rel, validate(meta)))
     failed = sum(1 for _, problems in results if problems)
     if as_json:
@@ -283,4 +283,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     raise SystemExit(main())

@@ -36,7 +36,7 @@ def _run_validator(script: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["bash", str(script)],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8",
         cwd=str(REPO_ROOT),
         env=env,
     )

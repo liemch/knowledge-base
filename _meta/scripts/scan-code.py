@@ -74,4 +74,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     sys.exit(main())

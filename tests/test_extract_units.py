@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import needs_symlinks
 from kb_tools.fsutil import checkout_ref
 from kb_tools.inventory import Endpoint, ServiceInventory
 from kb_tools.scan import scan_all
@@ -103,6 +104,7 @@ def test_ref_scans_committed_code_not_working_tree(workspace):
     assert api["workers"]
 
 
+@needs_symlinks
 def test_link_leaving_the_repo_is_skipped(workspace):
     repo = workspace.parent / "api"
     (repo / "outside.md").symlink_to("../kb/_meta/config/scan-config.yml")

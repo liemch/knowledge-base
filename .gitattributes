@@ -1,0 +1,2 @@
+# Bash refuses CRLF scripts outside Git Bash (WSL, Linux containers).
+*.sh text eol=lf

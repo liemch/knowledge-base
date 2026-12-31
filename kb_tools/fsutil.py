@@ -7,11 +7,19 @@ from __future__ import annotations
 
 import fnmatch
 import subprocess
+import sys
 import tarfile
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterable, Iterator
+
+
+def use_utf8_stdio() -> None:
+    """Emit UTF-8 with LF everywhere (Windows defaults to cp1252 + CRLF)."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", newline="\n")
 
 
 def read_text(p: Path) -> str:
@@ -74,7 +82,7 @@ def git_head(repo_dir: Path, ref: str = "HEAD") -> str:
 
 def walk_files(root: Path, suffix: str, ignore: Iterable[str]) -> Iterable[Path]:
     for p in root.rglob(f"*{suffix}"):
-        rel = str(p.relative_to(root))
+        rel = p.relative_to(root).as_posix()
         if any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(str(p), pat) for pat in ignore):
             continue
         yield p

@@ -161,7 +161,7 @@ def write_data_files(service_id: str, service_scan: dict, dry_run: bool) -> "lis
 def update_service_doc(service_id: str, service_scan: dict, dry_run: bool) -> str:
     f = SERVICES_DIR / f"{service_id}.md"
     if not f.exists():
-        return f"⚠ missing service doc: {f.relative_to(KNOWLEDGE_ROOT)} (copy services/_template.md first)"
+        return f"⚠ missing service doc: {f.relative_to(KNOWLEDGE_ROOT).as_posix()} (copy services/_template.md first)"
 
     text = f.read_text(encoding="utf-8")
     changed_blocks = write_data_files(service_id, service_scan, dry_run)
@@ -327,4 +327,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     sys.exit(main())

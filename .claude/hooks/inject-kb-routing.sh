@@ -12,6 +12,7 @@
 # Mọi thứ đều guard: thiếu file / vắng git / vắng yq không bao giờ lỗi. LUÔN exit 0.
 
 set -uo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 # Drain stdin để producer không bị broken pipe; ta không cần nội dung.
 cat >/dev/null 2>&1 || true
@@ -57,7 +58,7 @@ fi
 [ -z "$KB" ] && exit 0
 
 # Đường dẫn KB hiển thị tương đối cho gọn nếu nằm dưới PROJECT_DIR / cạnh nó.
-KB_REL="$(python3 -c 'import os,sys;print(os.path.relpath(sys.argv[1],sys.argv[2]))' "$KB" "$PROJECT_DIR" 2>/dev/null || echo "$KB")"
+KB_REL="$(python3 -c 'import os,sys;sys.stdout.write(os.path.relpath(sys.argv[1],sys.argv[2]).replace(os.sep,"/"))' "$KB" "$PROJECT_DIR" 2>/dev/null || echo "$KB")"
 
 # Tên project (best-effort) từ manifest.
 PROJECT_NAME=""

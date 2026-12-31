@@ -43,6 +43,7 @@
 #   2  — block (stderr returned to model so it can adapt)
 
 set -uo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 INPUT=$(cat 2>/dev/null || echo '{}')
 
@@ -108,7 +109,7 @@ def is_temp_or_scratchpad(path: str) -> bool:
         norm_root = root.rstrip(os.sep)
         if real_path == norm_root or real_path.startswith(norm_root + os.sep):
             return True
-    if '/scratchpad' in path or '/scratchpad' in real_path:
+    if any('/scratchpad' in p.replace(os.sep, '/') for p in (path, real_path)):
         return True
     return False
 

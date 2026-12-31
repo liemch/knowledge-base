@@ -445,7 +445,7 @@ def generate_for_service(svc: dict, code_root: Path, kbdir: str, skills: list[di
     # 1) stack-profile.md
     prof_target = claude / "stack-profile.md"
     write, status = _should_write(prof_target, profile=True)
-    actions.append((str(prof_target.relative_to(code_root)), status))
+    actions.append((prof_target.relative_to(code_root).as_posix(), status))
     if write and not dry_run:
         prof_target.parent.mkdir(parents=True, exist_ok=True)
         prof_target.write_text(render_profile(stem, repo, svc), encoding="utf-8")
@@ -453,7 +453,7 @@ def generate_for_service(svc: dict, code_root: Path, kbdir: str, skills: list[di
     # 2) skill wrappers
     for skill, skill_target, symlinked in _skill_targets(repo, skills, skill_roots):
         write, status = (False, "skip (symlink)") if symlinked else _should_write(skill_target)
-        actions.append((str(skill_target.relative_to(code_root)), status))
+        actions.append((skill_target.relative_to(code_root).as_posix(), status))
         if write and not dry_run:
             skill_target.parent.mkdir(parents=True, exist_ok=True)
             skill_target.write_text(
@@ -470,7 +470,7 @@ def generate_for_service(svc: dict, code_root: Path, kbdir: str, skills: list[di
         emitted_rules.append(rule["name"])
         rule_target = claude / "rules" / f"{rule['name']}.md"
         write, status = _should_write(rule_target)
-        actions.append((str(rule_target.relative_to(code_root)), status))
+        actions.append((rule_target.relative_to(code_root).as_posix(), status))
         if write and not dry_run:
             rule_target.parent.mkdir(parents=True, exist_ok=True)
             rule_target.write_text(render_rule(rule, paths, repo_id, stack_display), encoding="utf-8")
@@ -496,7 +496,7 @@ def check() -> int:
     for stem in list(LANGUAGE_TO_PROFILE.values()) + ["_generic"]:
         p = PROFILES_DIR / f"{stem}.md"
         if not p.exists():
-            problems.append(f"missing profile: {p.relative_to(KB)}")
+            problems.append(f"missing profile: {p.relative_to(KB).as_posix()}")
             continue
         text = _read(p)
         fm = parse_frontmatter(text)
@@ -598,9 +598,9 @@ def compute_drift(services: list[dict], code_root: Path, selected: list[dict], i
         roots = skill_roots if generated_profile else tuple(root for root in skill_roots if root == CODEX_SKILLS)
         for skill, target, symlinked in _skill_targets(repo, selected, roots):
             if symlinked:
-                issues.append((sid, f"symlinked skill path {target.relative_to(repo)} — check destination"))
+                issues.append((sid, f"symlinked skill path {target.relative_to(repo).as_posix()} — check destination"))
             elif not target.exists():
-                location = f" at {target.relative_to(repo)}" if target.is_relative_to(repo / CODEX_SKILLS) else ""
+                location = f" at {target.relative_to(repo).as_posix()}" if target.is_relative_to(repo / CODEX_SKILLS) else ""
                 issues.append((sid, f"missing now-optimal skill /{skill['name']}{location} — regenerate"))
         if not generated_profile:
             continue
@@ -704,4 +704,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     raise SystemExit(main())

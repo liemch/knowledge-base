@@ -62,7 +62,7 @@ def test_script_imports_without_installed_package(script: str, tmp_path):
         env=_ci_like_env(),
         cwd=tmp_path,  # outside the repo: kb_tools must come from the script's own bootstrap
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8",
     )
     assert "No module named 'kb_tools'" not in proc.stderr, (
         f"{script} did not self-bootstrap kb_tools (would fail in CI lightweight jobs):\n"

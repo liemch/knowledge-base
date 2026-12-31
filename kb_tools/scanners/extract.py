@@ -201,7 +201,7 @@ def _tables(root: Path, files: dict[str, str], spec: dict) -> list[dict]:
                 table, schema, rel = candidates[0][:3]
                 source = "attribute"
             else:  # EF convention: the DbSet property name
-                table, schema, rel = dbset, None, str(context.relative_to(root))
+                table, schema, rel = dbset, None, context.relative_to(root).as_posix()
                 source = "dbset-name"
             rows.append({
                 "entity": entity, "schema": schema or schema_of(default.group(1) if default else None),
@@ -290,7 +290,7 @@ def parse_routes(text: str, rel: str, wrappers: Iterable[str] = ()) -> list[WebR
 def _web_routes(inv: ServiceInventory, root: Path, spec: dict) -> None:
     seen: dict[str, WebRoute] = {}
     for path in sorted(root.glob(spec["glob"])):
-        rel = str(path.relative_to(root))
+        rel = path.relative_to(root).as_posix()
         if "__tests__" in rel:
             continue
         for route in parse_routes(read_text(path), rel, spec.get("wrappers", [])):
@@ -301,7 +301,7 @@ def _web_routes(inv: ServiceInventory, root: Path, spec: dict) -> None:
 def apply_extract(inv: ServiceInventory, root: Path, ignore: Iterable[str], spec: dict) -> None:
     """Apply every configured extractor to ``inv``."""
     if {"permissions", "jobs", "tables", "topics"} & spec.keys():
-        files = {str(p.relative_to(root)): read_text(p) for p in walk_files(root, ".cs", ignore)}
+        files = {p.relative_to(root).as_posix(): read_text(p) for p in walk_files(root, ".cs", ignore)}
         if "permissions" in spec:
             _permissions(inv, files, spec["permissions"])
         if "jobs" in spec:

@@ -72,7 +72,7 @@ def _ensure_anchor_blocks(f: Path, entries: list[tuple[str, str]],
 def ensure_anchors(service_id: str, dry_run: bool, extra_kinds: tuple = ()) -> str:
     f = SERVICES_DIR / f"{service_id}.md"
     if not f.exists():
-        return f"⚠ missing {f.relative_to(KNOWLEDGE_ROOT)} (copy services/_template.md first)"
+        return f"⚠ missing {f.relative_to(KNOWLEDGE_ROOT).as_posix()} (copy services/_template.md first)"
 
     entries = [
         (f"{kind}-{service_id}", kind.replace("scan-", "").title())
@@ -142,4 +142,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     sys.exit(main())

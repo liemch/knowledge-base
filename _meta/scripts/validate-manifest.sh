@@ -2,6 +2,7 @@
 # Validate manifest.yml against schema + cross-check anchors exist in target files.
 # Usage: ./_meta/scripts/validate-manifest.sh
 set -euo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 MANIFEST="$ROOT/_meta/manifest.yml"
@@ -49,6 +50,7 @@ manifest_rows() {
     python3 - "$1" "$MANIFEST" <<'PY'
 import sys, yaml
 
+sys.stdout.reconfigure(newline="\n")  # a CR from Windows would end up in the paths read by bash
 sel, path = sys.argv[1], sys.argv[2]
 try:
     with open(path, encoding="utf-8") as fh:

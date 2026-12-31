@@ -9,6 +9,7 @@ Idempotent: skip file đã được sync (hash unchanged).
 """
 import hashlib
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,8 +35,8 @@ def sha256_text(text: str) -> str:
 
 
 def main():
-    config = yaml.safe_load((SYNC_DIR / "drive-sync.yml").read_text())
-    state = json.loads((SYNC_DIR / "state" / "sync-state.json").read_text())
+    config = yaml.safe_load((SYNC_DIR / "drive-sync.yml").read_text(encoding="utf-8"))
+    state = json.loads((SYNC_DIR / "state" / "sync-state.json").read_text(encoding="utf-8"))
 
     folder_map = {f["name"]: state["folders"][f["name"]]["drive_folder_id"]
                   for f in config["folders"] if f["name"] in state["folders"]}
@@ -90,4 +91,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     main()

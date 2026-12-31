@@ -40,9 +40,9 @@ def main() -> None:
 
     json_out = "--json" in sys.argv
 
-    config = yaml.safe_load((INBOUND_DIR / "inbound-map.yml").read_text())
+    config = yaml.safe_load((INBOUND_DIR / "inbound-map.yml").read_text(encoding="utf-8"))
     state_path = INBOUND_DIR / "state" / "inbound-state.json"
-    state = json.loads(state_path.read_text()) if state_path.exists() else {
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {
         "inbound_folder_id": None,
         "subfolders": {},
         "files": {}
@@ -144,4 +144,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     main()

@@ -14,6 +14,7 @@
 # Run from workspace root or from {{KNOWLEDGE_REPO}}/
 
 set -euo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KNOWLEDGE_ROOT="$(dirname "$SCRIPT_DIR")"
@@ -145,7 +146,7 @@ fi
 echo ""
 log "=== Done ==="
 if [[ -f "_meta/snapshots/drift-report.json" ]]; then
-  TOTAL=$(python3 -c "import json,sys; d=json.load(open('_meta/snapshots/drift-report.json')); print(sum(len(b['in_code_not_in_manifest'])+len(b['in_manifest_not_in_code']) for b in d.values()))" 2>/dev/null || echo "")
+  TOTAL=$(python3 -c "import json,sys; d=json.load(open('_meta/snapshots/drift-report.json')); print(sum(len(b['in_code_not_in_manifest'])+len(b['in_manifest_not_in_code']) for b in d.values()))" 2>/dev/null | tr -d '\r' || echo "")
   if [[ -n "$TOTAL" ]]; then
     if [[ "$TOTAL" -eq 0 ]]; then
       ok "No drift — knowledge is in sync with code"

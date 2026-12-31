@@ -42,6 +42,7 @@
 # but we defensively exit 0 if tool_name isn't an MCP Drive tool.
 
 set -uo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 INPUT=$(cat 2>/dev/null || echo '{}')
 

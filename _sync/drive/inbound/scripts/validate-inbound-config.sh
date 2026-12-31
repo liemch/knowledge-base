@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Validate inbound-map.yml + cross-check setup.
 set -euo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 CONFIG="$ROOT/_sync/drive/inbound/inbound-map.yml"
@@ -10,7 +11,7 @@ cd "$ROOT"
 echo "=== Validating inbound-map.yml ==="
 
 # 1. YAML syntax
-python3 -c "import yaml; yaml.safe_load(open('$CONFIG'))" && echo "✓ YAML syntax OK" || exit 1
+python3 -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$CONFIG" && echo "✓ YAML syntax OK" || exit 1
 
 # 2. Cross-check via Python
 python3 << 'PYEOF'

@@ -38,9 +38,9 @@ def main() -> None:
 
     json_out = "--json" in sys.argv
 
-    config = yaml.safe_load((SYNC_DIR / "drive-sync.yml").read_text())
+    config = yaml.safe_load((SYNC_DIR / "drive-sync.yml").read_text(encoding="utf-8"))
     state_path = SYNC_DIR / "state" / "sync-state.json"
-    state = json.loads(state_path.read_text()) if state_path.exists() else {"files": {}}
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {"files": {}}
 
     pending = []
     unchanged = []
@@ -113,4 +113,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     main()

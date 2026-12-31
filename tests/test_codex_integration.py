@@ -4,9 +4,10 @@ import tomllib
 
 import yaml
 
-from conftest import REPO_ROOT
+from conftest import REPO_ROOT, needs_repo_symlinks
 
 
+@needs_repo_symlinks
 def test_codex_loads_shared_skills_and_scripts():
     skills = REPO_ROOT / ".agents" / "skills"
     source = REPO_ROOT / ".claude" / "skills"
@@ -19,6 +20,7 @@ def test_codex_loads_shared_skills_and_scripts():
         assert frontmatter["description"].strip(), skill
 
 
+@needs_repo_symlinks
 def test_codex_roles_follow_the_shared_guides_and_read_only_restrictions():
     guides = {p.stem: p for p in (REPO_ROOT / "agents").glob("kb-*.md")}
     roles = {p.stem: p for p in (REPO_ROOT / ".codex/agents").glob("kb-*.toml")}

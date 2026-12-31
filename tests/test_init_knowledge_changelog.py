@@ -86,7 +86,7 @@ def _init(kb: Path) -> subprocess.CompletedProcess:
          "--name", "Demo Platform", "--code", "DEMO", "--owner-email", "x@y.z",
          "--knowledge-repo", "demo-knowledge",
          "--drive-folder", "demo", "--drive-folder-id", "ROOTID"],
-        cwd=kb, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        cwd=kb, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
     )
 
 

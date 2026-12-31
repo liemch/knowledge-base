@@ -47,6 +47,7 @@
 # be run inside the canonical template-development checkout.
 #
 set -euo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 # ─── Paths ────────────────────────────────────────────────────────────────
 # The KB is the repo this script lives in — we personalize it in place.

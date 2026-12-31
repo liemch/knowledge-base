@@ -22,6 +22,7 @@ from typing import Optional
 
 import typer
 
+from .fsutil import use_utf8_stdio
 from .roots import kb_root
 from .scan import pretty_print, scan_all
 
@@ -51,6 +52,7 @@ def main_scan() -> None:
     """``kb-scan`` console-script entrypoint (single-command Typer)."""
     # A single-command Typer app: invoke the command directly so usage reads
     # ``kb-scan --json`` rather than ``kb-scan scan --json``.
+    use_utf8_stdio()
     typer.run(scan)
 
 
@@ -67,11 +69,13 @@ def _load_script_main(script_name: str):
 
 def main_diff_manifest() -> None:
     """``kb-diff-manifest`` console-script — delegates to the existing script."""
+    use_utf8_stdio()
     raise SystemExit(_load_script_main("diff-manifest.py")())
 
 
 def main_benchmark() -> None:
     """``kb-benchmark`` console-script — delegates to the existing script."""
+    use_utf8_stdio()
     raise SystemExit(_load_script_main("kb-benchmark.py")())
 
 

@@ -24,6 +24,7 @@ from typing import Optional
 
 import typer
 
+from ..fsutil import use_utf8_stdio
 from . import build as builder
 from .model import Node
 from .query import Graph
@@ -229,6 +230,7 @@ def _resolve_one(g: Graph, ref: str) -> Optional[Node]:
 
 def main() -> None:
     """Console-script entrypoint (see pyproject [project.scripts])."""
+    use_utf8_stdio()
     app()
 
 

@@ -24,9 +24,12 @@ except ValueError:
     print(USAGE, file=sys.stderr)
     sys.exit(2)
 
+for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+    _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
+
 content_only = "--content" in sys.argv
 
-prepared = json.loads(Path(__file__).resolve().parents[4].joinpath("_sync/drive/outbound/state/prepared-uploads.json").read_text())
+prepared = json.loads(Path(__file__).resolve().parents[4].joinpath("_sync/drive/outbound/state/prepared-uploads.json").read_text(encoding="utf-8"))
 entry = prepared["uploads"][idx]
 
 if content_only:

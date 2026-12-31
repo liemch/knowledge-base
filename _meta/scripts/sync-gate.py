@@ -34,7 +34,7 @@ def glob_re(pattern: str) -> "re.Pattern[str]":
 def _git(repo: Path, *args: str) -> "list[str]":
     proc = subprocess.run(
         ["git", "-c", "core.quotepath=false", "-C", str(repo), *args],
-        capture_output=True, text=True, timeout=120,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
     )
     if proc.returncode != 0:
         raise ValueError(f"git {args[0]} failed in {repo}: {proc.stderr.strip()[:200]}")
@@ -92,4 +92,6 @@ def main(argv: "list[str] | None" = None) -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     raise SystemExit(main())

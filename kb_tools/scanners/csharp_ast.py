@@ -271,7 +271,7 @@ def scan_dotnet_ast(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) 
     for cs in walk_files(root, ".cs", ignore):
         text = read_text(cs)
         src = text.encode("utf-8", "replace")
-        rel = str(cs.relative_to(root))
+        rel = cs.relative_to(root).as_posix()
         tree = parser.parse(src)
         classes = _all_descendants(tree.root_node, "class_declaration")
 

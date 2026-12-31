@@ -32,7 +32,7 @@ def _run(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8",
     )
 
 
@@ -410,7 +410,7 @@ class TestCliIntegration:
             [sys.executable, str(SCRIPT), "append", "--section", "adrs", "--file", str(target), "--json", "-"],
             input=payload,
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8",
         )
         assert r.returncode == 0, r.stderr
         parsed = yaml.safe_load(target.read_text(encoding="utf-8"))

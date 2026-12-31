@@ -20,6 +20,7 @@
 # Bypass: prefix the command with `ALLOW_GIT_ROOT=1` (e.g. to initialise a new repo).
 
 set -euo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 # No configured root → no-op (safe default).
 if [ -z "${BLOCK_GIT_ROOT:-}" ]; then

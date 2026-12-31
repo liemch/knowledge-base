@@ -53,7 +53,7 @@ def _git_short_head() -> str | None:
     try:
         out = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
-            cwd=STATE_DIR, capture_output=True, text=True, timeout=5,
+            cwd=STATE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5,
         )
         return out.stdout.strip() or None if out.returncode == 0 else None
     except Exception:
@@ -214,4 +214,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     sys.exit(main())

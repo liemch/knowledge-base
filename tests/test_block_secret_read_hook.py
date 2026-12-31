@@ -40,7 +40,7 @@ def _run(command: str, tool_name: str = "Bash") -> subprocess.CompletedProcess:
         ["bash", str(HOOK)],
         input=json.dumps(event),
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8",
     )
 
 

@@ -11,6 +11,7 @@
 | `gen-repo-skills.py` | Generate per-repo stack-tuned dev skills from `../config/scan-config.yml` + `../stack-profiles/` | `/kb-generate` Bước 5.9 |
 | `kb-benchmark.py` | Panel A structural scorecard per `../benchmark/kb-expectations.yml` | `/kb-audit`, CI `kb:benchmark` |
 | `kb-sync-status.py` | Compare `../state/kb-sync-state.yml` vs source-repo HEAD → "is the KB stale?" | `/kb-generate`, `/kb-audit` |
+| `doctor.sh` | Check this machine can run the KB tooling: Python, packages, guard hooks really block, symlinks | first setup, or when a hook fails |
 | `validate-manifest.sh` | Validate `../manifest.yml` against `../manifest.schema.json` + referential checks | every edit (CLAUDE.md §4), CI |
 | `check-frontmatter.py` | Validate doc frontmatter conventions | CI, `/kb-review` |
 | `export-okf.py` | Export the KB as an OKF bundle into `../exports/` | CI `export-okf`, on demand |

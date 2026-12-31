@@ -9,6 +9,7 @@
 ## [Unreleased]
 
 ### Added
+- `doctor.sh`: kiểm tra máy đã đủ điều kiện chạy KB chưa (Python, thư viện, hook có chặn thật không, symlink).
 - `citations.py` kiểm cả file cấu hình (`.yml`, `.json`); lệnh `stamp`; `services/README.md` tự điền bảng service; `sync-map` mẫu có file CI.
 - `scan-config.yml`: `ref`/`scan_ref` (quét một git ref) và `extract:` (quyền, job, bảng, topic, route web theo cấu hình).
 - `citations.py`, `sync-gate.py`, `audit-cache.py`, `manifest-query.py`, `doc-size.py`; `gen-knowledge.py --split-endpoints`.
@@ -19,6 +20,7 @@
 - `diff-manifest.py`: route trùng giữa nhiều service được so theo service sở hữu.
 
 ### Fixed
+- Chạy được trên Windows: kết quả quét luôn dùng đường dẫn `/`, script luôn xuất UTF-8, `validate-manifest.sh` không còn báo thiếu file oan; `*.sh` luôn dùng LF.
 - Controller khai nhiều `[Route]` giờ liệt kê đủ endpoint.
 - Quyền nằm trong comment không còn bị quét.
 - `init-knowledge.sh` không còn thoát im lặng.

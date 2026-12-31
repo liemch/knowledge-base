@@ -69,12 +69,13 @@ def _run(
     for var in ("TMPDIR", "TEMP", "TMP"):
         env.pop(var, None)  # don't let the fixture path count as a temp allow-path
     if home is not None:
+        env["USERPROFILE"] = str(home)  # Windows reads this instead of HOME
         env["HOME"] = str(home)  # drive os.path.expanduser('~') for the memory allow-list
     return subprocess.run(
         ["bash", str(HOOK)],
         input=json.dumps(event),
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8",
         env=env,
     )
 

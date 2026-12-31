@@ -72,7 +72,7 @@ def load_config(root: Path | None = None) -> dict:
         ex = example_path(root)
         sys.stderr.write(
             f"No {cfg_path.name} found. Copy {ex.name} and edit:\n"
-            f"  cp {ex.relative_to(root)} {cfg_path.relative_to(root)}\n"
+            f"  cp {ex.relative_to(root).as_posix()} {cfg_path.relative_to(root).as_posix()}\n"
         )
         sys.exit(2)
     return yaml.safe_load(cfg_path.read_text(encoding="utf-8"))

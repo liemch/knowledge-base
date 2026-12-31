@@ -17,7 +17,7 @@ import json
 import pytest
 import yaml
 
-from conftest import load_script
+from conftest import load_script, needs_symlinks
 
 gen = load_script("gen-repo-skills")
 
@@ -497,6 +497,7 @@ def test_codex_drift_respects_service_scope(cli_workspace, capsys):
     assert gen.main(["--codex", "--drift", "--service", ""]) == 2
 
 
+@needs_symlinks
 @pytest.mark.parametrize(("link", "external_skill"), [
     (".agents", "skills/verify/SKILL.md"),
     (".agents/skills", "verify/SKILL.md"),

@@ -517,7 +517,7 @@ def _rel_or_abs(path: Path | None, root: Path) -> str | None:
     if path is None:
         return None
     try:
-        return str(path.relative_to(root))
+        return path.relative_to(root).as_posix()
     except ValueError:
         return str(path)
 

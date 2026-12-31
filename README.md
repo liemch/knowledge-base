@@ -38,6 +38,9 @@ audit → vá → audit cho tới khi đủ (hoặc chỉ còn `TODO (cần BA)`
 #    it already carries the whole engine (kb_tools/, CI, _meta scripts, skills/agents).
 git clone <this-repo> my-project-knowledge && cd my-project-knowledge
 
+# 1b. Check this machine has what the KB needs (run it on every new dev machine).
+./_meta/scripts/doctor.sh
+
 # 2. Personalize the clone IN PLACE (substitutes placeholders, pins the engine version).
 #    No copy step — git clone already gave you a complete KB.
 ./scripts/init-knowledge.sh \

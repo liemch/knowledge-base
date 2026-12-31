@@ -88,7 +88,7 @@ END_RE = re.compile(r"^\s*<!--\s*END:.*?-->\s*$", re.MULTILINE)
 def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
         cmd, cwd=str(cwd) if cwd else None,
-        capture_output=True, text=True, timeout=120,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
     )
 
 
@@ -238,7 +238,7 @@ def check_anchor_integrity(spec: dict, validator_out: str) -> dict:
         b = len(BEGIN_RE.findall(text))
         e = len(END_RE.findall(text))
         if b != e:
-            imbalanced.append((str(p.relative_to(KNOWLEDGE_ROOT)), b, e))
+            imbalanced.append((p.relative_to(KNOWLEDGE_ROOT).as_posix(), b, e))
     missing = [ln for ln in validator_out.splitlines() if "MISSING ANCHOR" in ln]
     score = max(0.0, 10.0 - len(imbalanced) - len(missing))
     yq_skipped = "yq not installed" in validator_out
@@ -408,7 +408,7 @@ def check_link_integrity(spec: dict) -> dict:
             if (md.parent / tgt).exists():
                 continue
             # find . -path "*/$tgt" : có file nào kết thúc bằng "/<tgt>"
-            if any(str(p).endswith("/" + tgt) for p in all_files):
+            if any(p.as_posix().endswith("/" + tgt) for p in all_files):
                 continue
             if ("/" + Path(tgt).name) in suffix_index:
                 continue
@@ -429,7 +429,7 @@ def check_placeholder_hygiene(spec: dict) -> dict:
         try:
             for i, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
                 if PLACEHOLDER_RE.search(ln):
-                    hits.append(f"{p.relative_to(KNOWLEDGE_ROOT)}:{i}")
+                    hits.append(f"{p.relative_to(KNOWLEDGE_ROOT).as_posix()}:{i}")
         except OSError:
             continue
     n = len(hits)
@@ -673,7 +673,7 @@ def main() -> int:
                         encoding="utf-8")
 
     print(render_table(report))
-    sys.stderr.write(f"\n(JSON report → {out_path.relative_to(KNOWLEDGE_ROOT)} "
+    sys.stderr.write(f"\n(JSON report → {out_path.relative_to(KNOWLEDGE_ROOT).as_posix()} "
                      "[gitignored])\n")
 
     # Version-drift guard (issue #7): cảnh báo các snapshot CŨ trên đĩa có
@@ -687,7 +687,7 @@ def main() -> int:
         )
         for p, v in stale:
             sys.stderr.write(
-                f"    {p.relative_to(KNOWLEDGE_ROOT)}  (suite_version {v} ≠ {current})\n"
+                f"    {p.relative_to(KNOWLEDGE_ROOT).as_posix()}  (suite_version {v} ≠ {current})\n"
             )
         sys.stderr.write(
             "  → Đây là audit artifact CŨ chưa re-run sau version bump. "
@@ -704,4 +704,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):  # Windows defaults to cp1252 + CRLF
+        _stream.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
     sys.exit(main())

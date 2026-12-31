@@ -24,6 +24,7 @@
 #   - Fail-open on any exception.
 
 set -uo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 INPUT=$(cat 2>/dev/null || echo '{}')
 

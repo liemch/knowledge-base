@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Validate drive-sync.yml + cross-check source files tồn tại + audience coverage.
 set -euo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 CONFIG="$ROOT/_sync/drive/outbound/drive-sync.yml"
@@ -10,7 +11,7 @@ cd "$ROOT"
 echo "=== Validating drive-sync.yml ==="
 
 # 1. YAML syntax
-python3 -c "import yaml; yaml.safe_load(open('$CONFIG'))" && echo "✓ YAML syntax OK" || exit 1
+python3 -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$CONFIG" && echo "✓ YAML syntax OK" || exit 1
 
 # 2. Source files tồn tại + folder name match
 python3 << 'PYEOF'
@@ -46,7 +47,7 @@ all_md = set()
 for p in ROOT.rglob("*.md"):
     if any(part.startswith("_") for part in p.parts):
         continue
-    all_md.add(str(p))
+    all_md.add(p.as_posix())
 
 declared = included_paths | excluded_paths
 unclassified = all_md - declared

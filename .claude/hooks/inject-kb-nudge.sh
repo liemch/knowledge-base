@@ -12,6 +12,7 @@
 # Hook input (stdin): JSON UserPromptSubmit (có prompt). Bỏ qua.
 
 set -uo pipefail
+export PYTHONUTF8=1  # Windows Python defaults to cp1252
 cat >/dev/null 2>&1 || true   # drain stdin
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-}"
@@ -32,7 +33,7 @@ if [ -z "$KB" ]; then for d in "$PROJECT_DIR"/../*/; do [ -d "$d" ] && is_kb "${
 # Không có KB cạnh đây -> im lặng (đừng làm phiền repo không có KB).
 [ -z "$KB" ] && exit 0
 
-KB_REL="$(python3 -c 'import os,sys;print(os.path.relpath(sys.argv[1],sys.argv[2]))' "$KB" "$PROJECT_DIR" 2>/dev/null || echo "$KB")"
+KB_REL="$(python3 -c 'import os,sys;sys.stdout.write(os.path.relpath(sys.argv[1],sys.argv[2]).replace(os.sep,"/"))' "$KB" "$PROJECT_DIR" 2>/dev/null || echo "$KB")"
 
 echo "[KB-first] Before answering anything about this project, consult the knowledge base at"
 echo "$KB_REL/ FIRST (start at $KB_REL/_meta/manifest.yml; routing table in $KB_REL/CLAUDE.md)."

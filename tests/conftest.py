@@ -16,7 +16,10 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import tempfile
 from pathlib import Path
+
+import pytest
 
 # Resolve paths relative to the repo root (two levels up from this file).
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -55,3 +58,20 @@ def load_script(name: str):
     sys.modules[module_key] = module
     spec.loader.exec_module(module)
     return module
+
+
+def _can_symlink() -> bool:
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            (Path(tmp) / "link").symlink_to("target")
+        except OSError:
+            return False
+    return True
+
+
+# Windows without Developer Mode refuses to create symlinks.
+needs_symlinks = pytest.mark.skipif(not _can_symlink(), reason="this machine cannot create symlinks")
+needs_repo_symlinks = pytest.mark.skipif(
+    not (REPO_ROOT / ".agents" / "skills").is_symlink(),
+    reason="git checked symlinks out as text files — see _meta/scripts/doctor.sh",
+)
