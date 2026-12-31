@@ -28,6 +28,7 @@
 - `diff-manifest.py`: route trùng giữa nhiều service được so theo service sở hữu.
 
 ### Fixed
+- `kb-task.py`: nhận ra khoá git cả khi git báo lỗi mà không in lý do (git trên runner CI).
 - Chạy được trên Windows: kết quả quét luôn dùng đường dẫn `/`, script luôn xuất UTF-8, `validate-manifest.sh` không còn báo thiếu file oan; `*.sh` luôn dùng LF.
 - Controller khai nhiều `[Route]` giờ liệt kê đủ endpoint.
 - Quyền nằm trong comment không còn bị quét.

@@ -138,3 +138,34 @@ def test_a_lock_that_stays_is_an_error(work, monkeypatch):
     monkeypatch.setattr(task.time, "sleep", lambda _: None)
     with pytest.raises(ValueError, match="index.lock"):
         task.snapshot(work[1])
+
+
+@pytest.fixture
+def silent_git(monkeypatch):
+    """The git on the CI runner: `stash create` on a locked index exits 1 and prints nothing."""
+    real = task.git
+
+    def run(repo, *args):
+        if args[0] == "stash" and (repo / ".git/index.lock").exists():
+            raise ValueError(f"git stash failed in {repo}: ")
+        return real(repo, *args)
+
+    monkeypatch.setattr(task, "git", run)
+
+
+def test_a_silent_lock_is_waited_for(work, silent_git, monkeypatch):
+    test_a_short_git_lock_is_waited_for(work, monkeypatch)
+
+
+def test_a_silent_lock_that_stays_is_explained(work, silent_git, monkeypatch):
+    test_a_lock_that_stays_is_an_error(work, monkeypatch)
+
+
+def test_other_git_errors_are_not_retried(work, monkeypatch):
+    def fail(repo, *args):
+        raise ValueError("git stash failed in x: fatal: bad object")
+
+    monkeypatch.setattr(task, "git", fail)
+    monkeypatch.setattr(task.time, "sleep", lambda _: pytest.fail("waited"))
+    with pytest.raises(ValueError, match="bad object"):
+        task.snapshot(work[1])

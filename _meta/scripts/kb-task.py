@@ -109,8 +109,12 @@ def snapshot(repo: Path) -> str:
         try:
             return git(repo, "stash", "create").strip() or git(repo, "rev-parse", "HEAD").strip()
         except ValueError as exc:  # an editor or a second agent holds the lock for a moment
-            if "index.lock" not in str(exc) or not wait:
+            silent = str(exc).endswith(": ")  # some git versions fail on the lock without a message
+            if not silent and ("index.lock" not in str(exc) or not wait):
                 raise
+            if not wait:
+                raise ValueError(f"{exc}git gave no reason. If no other git is running, look for a leftover "
+                                 "index.lock in its .git folder") from exc
             time.sleep(wait)
     raise AssertionError("unreachable")
 
