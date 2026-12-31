@@ -1,0 +1,20 @@
+# Path-scoped convention rules for the Angular stack.
+# gen-repo-skills.py emits each entry as <repo>/.claude/rules/<name>.md with `paths:`
+# frontmatter, so the rule loads only when the agent touches a matching file — cheaper
+# and better-timed than convention prose in CLAUDE.md (which loads every session).
+# Source of truth for the canonical "how to build / layout" stays in angular.md.
+rules:
+  - name: angular-components
+    paths: ["src/app/**/*.component.ts"]
+    body: |
+      - One component per directory (`.ts/.html/.scss/.spec.ts`); kebab-case selector with the app prefix.
+      - Keep components thin — inject services for logic; data access lives in `*.service.ts`.
+  - name: angular-services
+    paths: ["src/app/**/*.service.ts"]
+    body: |
+      - `@Injectable({ providedIn: 'root' })` unless the service is feature-scoped on purpose.
+      - Return observables; do not subscribe inside the service.
+  - name: angular-routing
+    paths: ["**/*-routing.module.ts", "**/app.routes.ts"]
+    body: |
+      - Declare routes in the feature's routing module; lazy-load feature modules where possible.

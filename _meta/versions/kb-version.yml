@@ -1,0 +1,65 @@
+# kb-version.yml — Pin ENGINE VERSION của KB-template + lịch sử upgrade
+#
+# File này pin version của BỘ ENGINE KB-template (scripts + skills + rubric do
+# upstream release theo tag SemVer). Đọc & bump bởi luồng /kb-upgrade. Commit vào git.
+#
+# ════════════════════════════════════════════════════════════════════════════
+# PHÂN BIỆT — 3 trục version, ĐỪNG LẪN (đây là chỗ dễ nhầm nhất):
+#
+#   1. kb-version.yml#engine_version  (FILE NÀY)
+#      = team đang xài ENGINE version nào của KB-template. /kb-upgrade đọc cái này
+#        để tính delta, rồi BUMP khi mỗi bậc upgrade pass audit. Đây là việc giữa
+#        TEAM ↔ UPSTREAM.
+#
+#   2. kb-sync-state.yml  (FILE KHÁC — KHÔNG trộn vào đây)
+#      = team gen/sync DOCS tới đâu (init/resume/sync, scanned_at_commit per-service,
+#        phases_done). /kb-generate đọc & ghi. Đây là việc giữa TEAM ↔ CODEBASE
+#        của họ. Hai file, hai việc — chạy độc lập.
+#
+#   3. manifest.yml#version
+#      = version NỘI DUNG manifest của team. KHÔNG phải engine version. /kb-upgrade
+#        KHÔNG đụng tới nó.
+#
+# ════════════════════════════════════════════════════════════════════════════
+# VÌ SAO LÀ FILE RIÊNG, Ở PHÍA DATA (team sở hữu, commit vào git):
+#   (a) Nếu pin mốc version trong file ENGINE (vd kb-expectations.yml), thì upgrade sẽ
+#       ghi đè lên chính file giữ mốc → mất mốc, không rollback được.
+#   (b) Tách khỏi kb-sync-state.yml vì 2 file phục vụ 2 việc khác hẳn nhau (upgrade vs
+#       gen/sync docs) — trộn vào sẽ lẫn chức năng.
+#   → kb-version.yml thuộc DATA nên upgrade KHÔNG ghi đè mù; mốc + lịch sử sống sót
+#     qua mọi lần nâng / rollback.
+#
+# ════════════════════════════════════════════════════════════════════════════
+# SemVer của engine_version (nguồn chính thức = suite_version trong kb-expectations.yml):
+#   MAJOR  = đổi schema / bỏ check (breaking)
+#   MINOR  = thêm tính năng (vd scanner mới, skill mới)
+#   PATCH  = fix bug
+#
+# Upstream tag mỗi release: v1.0.0, v1.1.0, … trên repo gốc. /kb-upgrade nâng TUẦN TỰ
+# từng bậc liền kề (v1.0→v1.1→v1.2), không nhảy thẳng.
+# ════════════════════════════════════════════════════════════════════════════
+
+# Version engine team đang dùng (mốc để tính delta khi upgrade). Khớp suite_version
+# hiện tại trong _meta/benchmark/kb-expectations.yml.
+engine_version: "1.5.0"
+
+# Audit trail APPEND-ONLY. Mỗi mục: { date, version, action, audit_verdict, status?, pending? }.
+#   action: init     — lúc clone/khởi tạo KB ở engine version đó (vết khởi điểm).
+#           migrate  — đưa DATA cũ (KB nhận qua ZIP) lên engine + chuẩn mới (/kb-upgrade MODE MIGRATE).
+#           upgrade  — nâng engine từ `main` (/kb-upgrade MODE UPGRADE) khi audit-sau đạt.
+#   audit_verdict    — verdict của lớp audit tại mốc đó (chỉ ghi/bump khi audit đạt).
+#   status           — (migrate/upgrade) complete = KB READY | incomplete = engine+DATA đã sang
+#                      nhưng còn việc PENDING (vd cần source code để vá feature-doc/anchor). MẶC ĐỊNH
+#                      complete; chỉ ghi incomplete khi audit-after chưa READY vì giới hạn dữ liệu.
+#   pending          — (khi status=incomplete) tóm tắt REQUIRED FIXES còn lại để lần sau làm tiếp.
+# Đây là VẾT để session/AI sau biết "đang ở engine version nào, đã nâng từ đâu tới đâu,
+# audit mỗi bậc ra sao" → biết cần nâng tiếp từ đâu.
+history:
+  - { date: 2026-06-15, version: "1.0.0", action: init, audit_verdict: PASS }
+  - { date: 2026-06-21, version: "1.1.0", action: upgrade, audit_verdict: PASS }
+  - { date: 2026-06-23, version: "1.1.1", action: upgrade, audit_verdict: PASS }
+  - { date: 2026-06-24, version: "1.2.0", action: upgrade, audit_verdict: PASS }
+  - { date: 2026-06-25, version: "1.3.0", action: upgrade, audit_verdict: PASS }
+  - { date: 2026-06-27, version: "1.3.1", action: upgrade, audit_verdict: PASS }
+  - { date: 2026-06-27, version: "1.4.0", action: upgrade, audit_verdict: PASS }
+  - { date: 2026-07-11, version: "1.5.0", action: upgrade, audit_verdict: PASS }

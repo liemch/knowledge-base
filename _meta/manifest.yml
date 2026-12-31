@@ -1,0 +1,147 @@
+# Knowledge Manifest — Ticketing (seed)
+#
+# Machine-readable index of the entire knowledge base.
+# Purpose: Allow an agent to answer "feature X belongs to service Y, which knowledge files do I update?"
+#
+# Schema:    _meta/manifest.schema.json
+# Validate:  yq eval '.' _meta/manifest.yml > /dev/null
+#            ./_meta/scripts/validate-manifest.sh
+#
+# Conventions:
+# - id: kebab-case, dot-separated by bounded-context (e.g. "ticket.comment", "ticket.evaluate")
+# - knowledge_files: use anchor markers (e.g. "services/<service>.md#feature-ticket-comment")
+# - section:        BEGIN/END anchor inside the referenced knowledge file
+#
+# NOTE: This file currently carries SEED data (an example "ticket" service + the
+# "ticket.comment" feature) so the REQ -> feature -> service doc -> manifest -> scan
+# pipeline can be demonstrated end-to-end. Replace with your project's real
+# services / bounded contexts / features when onboarding a real codebase.
+
+version: "0.1.0"
+last_updated: "2026-06-11"
+maintained_by: "seed-data"
+
+project:
+  name: "Ticketing (seed)"
+  code: "TKT"
+  description: "Seed knowledge base minh hoa flow REQ -> feature -> service doc -> manifest -> scan pipeline."
+
+# ──────────────────────────────────────────────────────────────────
+# 1. SERVICES — one entry per deployable unit
+# ──────────────────────────────────────────────────────────────────
+services:
+  - id: "ticket"
+    repo: "(seed — chua gan repo nguon)"
+    runtime: ".NET 8"
+    db_schema: "TKT"
+    http_port: 5101
+    route_prefix: "/tickets"
+    knowledge_files:
+      - services/ticket.md
+    grpc_role: none
+    grpc_methods_exposed: []
+    grpc_clients: []
+
+# ──────────────────────────────────────────────────────────────────
+# 2. BOUNDED CONTEXTS — one entry per DDD bounded context
+# ──────────────────────────────────────────────────────────────────
+bounded_contexts:
+  - id: "ticket-lifecycle"
+    owner_service: "ticket"
+    description: "Vong doi cua ticket va cac trao doi (comment) gan voi ticket."
+    aggregates:
+      - "Ticket"
+      - "TicketComment"
+    knowledge_anchors: []
+
+# ──────────────────────────────────────────────────────────────────
+# 3. FEATURES — one entry per user-visible or system-visible capability
+# Granularity = "one PR's worth of behavior".
+# ──────────────────────────────────────────────────────────────────
+features:
+  - id: "ticket.comment"
+    bounded_context: "ticket-lifecycle"
+    owner_service: "ticket"
+    description: "Them mot comment text vao mot ticket dang mo."
+    type: http-api
+    api_version: "v1"
+    endpoints:
+      - "POST /tickets/{id}/comments"
+    permissions:
+      - "Ticket.Comment.Create"
+    side_effects:
+      - "Tang Ticket.commentCount"
+    requirement_ids:
+      - "REQ-0001"
+      - "BR-001"
+    # Cross-service impact edge: empty in this single-service seed. Populate with
+    # other service ids a feature also touches (e.g. ["notification", "audit"]).
+    cross_service_dependencies: []
+    external_dependencies: []
+    knowledge_anchors:
+      - file: docs/features/ticket-comment.md
+        anchor: feature-ticket-comment
+
+# ──────────────────────────────────────────────────────────────────
+# 4. EXTERNAL DEPENDENCIES — systems outside the codebase
+# ──────────────────────────────────────────────────────────────────
+external_dependencies: []
+
+# ──────────────────────────────────────────────────────────────────
+# 5. DIAGRAMS — index of sequence/state/flow diagrams
+# ──────────────────────────────────────────────────────────────────
+diagrams: []
+
+# ──────────────────────────────────────────────────────────────────
+# 6. ADRs — Architecture Decision Records (10-adr/)
+# One entry per decision. Status: proposed | accepted | rejected | superseded | deprecated.
+# ──────────────────────────────────────────────────────────────────
+adrs:
+  - id: "ADR-0001"
+    title: "Adopt MADR for Architecture Decision Records"
+    status: "accepted"
+    file: "10-adr/ADR-0001-adopt-madr-format.md"
+    date: "2026-06-11"
+    related_services: []
+    related_features: []
+  - id: "ADR-0002"
+    title: "KB meta-doc architecture: 2 front doors, single-source Hard Rules, Keep-a-Changelog versioning"
+    status: "accepted"
+    file: "10-adr/ADR-0002-kb-meta-doc-architecture.md"
+    date: "2026-06-21"
+    related_services: []
+    related_features: []
+
+# ──────────────────────────────────────────────────────────────────
+# 7. RUNBOOKS — operational incident response (runbooks/)
+# ──────────────────────────────────────────────────────────────────
+runbooks:
+  - id: "RB-001"
+    title: "Service won't start after deploy"
+    file: "runbooks/RB-001-service-fails-to-start.md"
+    severity: "sev2"
+    trigger: "Health check fails post-deploy for any service"
+    owner_service: "ticket"
+    related_alerts: []
+    related_integrations: []
+
+# ──────────────────────────────────────────────────────────────────
+# 8. OBSERVABILITY — SLOs, dashboards, alerts (11-observability.md)
+# Empty in this seed; populate with real anchors when onboarding a codebase.
+# ──────────────────────────────────────────────────────────────────
+observability:
+  slos: []
+  dashboards: []
+  alerts: []
+
+# ──────────────────────────────────────────────────────────────────
+# 9. DATA ENTITIES — table / collection inventory (13-data-dictionary.md)
+# Empty in this seed; populate with real anchors when onboarding a codebase.
+# ──────────────────────────────────────────────────────────────────
+data_entities: []
+
+# ──────────────────────────────────────────────────────────────────
+# 10. EVENTS — async event / topic catalog (14-events.md)
+# Empty in this seed; populate with real anchors when onboarding a codebase.
+# ──────────────────────────────────────────────────────────────────
+events: []

@@ -1,0 +1,56 @@
+<!--
+  SERVICE SECTION TEMPLATE — copy + fill placeholders, insert vào services/{{SERVICE_ID}}.md
+  Dùng khi thêm 1 entity / 1 module mới vào service hiện hữu.
+-->
+
+<!-- BEGIN: service-section-{{MODULE_ID}} -->
+## {{SECTION_NUMBER}}. {{MODULE_NAME}}
+
+### {{SECTION_NUMBER}}.1. Entity
+
+```csharp
+public class {{ENTITY_NAME}} : {{BASE_CLASS}}
+{
+    public {{PROP_TYPE}} {{PROP_NAME}} { get; private set; }
+    // ... more properties
+}
+```
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `{{PROP_NAME}}` | `{{PROP_TYPE}}` | {{PROP_DESCRIPTION}} |
+
+### {{SECTION_NUMBER}}.2. Repository
+
+```csharp
+public interface I{{ENTITY_NAME}}Repository : IRepository<{{ENTITY_NAME}}, int>
+{
+    Task<{{ENTITY_NAME}}> {{QUERY_METHOD}}Async(...);
+}
+```
+
+### {{SECTION_NUMBER}}.3. AppService methods
+
+| Method | Returns | Mục đích |
+|--------|---------|---------|
+| `{{METHOD_1}}` | `{{RETURN_1}}` | {{METHOD_1_PURPOSE}} |
+| `{{METHOD_2}}` | `{{RETURN_2}}` | {{METHOD_2_PURPOSE}} |
+
+### {{SECTION_NUMBER}}.4. Controller endpoints
+
+| Endpoint | Method | Permission |
+|----------|--------|-----------|
+| `{{ROUTE_1}}` | `{{HTTP_1}}` | `{{PERM_1}}` |
+
+### {{SECTION_NUMBER}}.5. Business rules
+
+- {{RULE_1}}
+- {{RULE_2}}
+
+### {{SECTION_NUMBER}}.6. Database
+
+- Schema: `{{DB_SCHEMA}}`
+- Table: `{{TABLE_NAME}}`
+- Migration: `{{MIGRATION_NAME}}`
+
+<!-- END: service-section-{{MODULE_ID}} -->

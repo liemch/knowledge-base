@@ -1,0 +1,55 @@
+{
+  "endpoints": [
+    {
+      "method": "DELETE",
+      "path": "/items/{item_id}",
+      "handler": "delete_item",
+      "file": "main.py",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/items",
+      "handler": "list_items",
+      "file": "main.py",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/items/{item_id}",
+      "handler": "get_item",
+      "file": "main.py",
+      "permission": null
+    },
+    {
+      "method": "POST",
+      "path": "/items",
+      "handler": "create_item",
+      "file": "main.py",
+      "permission": null
+    },
+    {
+      "method": "PUT",
+      "path": "/items/{item_id}",
+      "handler": "update_item",
+      "file": "main.py",
+      "permission": null
+    }
+  ],
+  "workers": [
+    {
+      "name": "process_payment",
+      "schedule": null,
+      "file": "tasks.py"
+    },
+    {
+      "name": "send_email",
+      "schedule": null,
+      "file": "tasks.py"
+    }
+  ],
+  "permissions": [],
+  "rpc_methods": [],
+  "web_routes": [],
+  "state_modules": []
+}

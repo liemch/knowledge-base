@@ -1,0 +1,95 @@
+{
+  "endpoints": [
+    {
+      "method": "DELETE",
+      "path": "/api/v1/products/{id}",
+      "handler": "Delete",
+      "file": "Controllers/ProductsController.cs",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/products",
+      "handler": "List",
+      "file": "Controllers/ProductsController.cs",
+      "permission": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/products/{id}",
+      "handler": "GetById",
+      "file": "Controllers/ProductsController.cs",
+      "permission": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/products",
+      "handler": "Create",
+      "file": "Controllers/ProductsController.cs",
+      "permission": null
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/products/{id}",
+      "handler": "Update",
+      "file": "Controllers/ProductsController.cs",
+      "permission": null
+    }
+  ],
+  "workers": [
+    {
+      "name": "InventoryReconcileWorker",
+      "schedule": "0 0 * * * *",
+      "file": "Workers/InventoryWorker.cs"
+    },
+    {
+      "name": "NotificationWorker",
+      "schedule": null,
+      "file": "Workers/MultiWorker.cs"
+    },
+    {
+      "name": "ReportingWorker",
+      "schedule": null,
+      "file": "Workers/MultiWorker.cs"
+    }
+  ],
+  "permissions": [
+    "Products.Create",
+    "Products.Delete",
+    "Products.View"
+  ],
+  "rpc_methods": [
+    {
+      "service": "ProductGrpcService",
+      "method": "DeleteProduct",
+      "direction": "server",
+      "file": "Grpc/ProductGrpcService.cs"
+    },
+    {
+      "service": "ProductGrpcService",
+      "method": "GetProduct",
+      "direction": "server",
+      "file": "Grpc/ProductGrpcService.cs"
+    },
+    {
+      "service": "ProductGrpcService",
+      "method": "GetProduct",
+      "direction": "client",
+      "file": "Grpc/ProductGrpcService.cs"
+    },
+    {
+      "service": "ProductGrpcService",
+      "method": "GetProductIndex",
+      "direction": "server",
+      "file": "Grpc/ProductGrpcService.cs"
+    },
+    {
+      "service": "ProductGrpcService",
+      "method": "ListProductSummaries",
+      "direction": "server",
+      "file": "Grpc/ProductGrpcService.cs"
+    }
+  ],
+  "web_routes": [],
+  "state_modules": []
+}

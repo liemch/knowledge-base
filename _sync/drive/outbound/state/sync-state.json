@@ -1,0 +1,22 @@
+{
+  "_comment": "Runtime state — agents read and update this on every sync. Do NOT hand-edit. Initial state for a fresh knowledge base; populated on first sync.",
+  "_schema_version": "1.0.0",
+  "last_full_sync_at": null,
+  "last_full_sync_status": null,
+  "subfolder_id": null,
+  "folders": {
+    "00-overview": {
+      "drive_folder_id": null
+    },
+    "01-flows": {
+      "drive_folder_id": null
+    },
+    "02-permissions": {
+      "drive_folder_id": null
+    },
+    "03-business-rules": {
+      "drive_folder_id": null
+    }
+  },
+  "files": {}
+}

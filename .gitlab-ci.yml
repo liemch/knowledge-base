@@ -1,0 +1,458 @@
+# =============================================================================
+#  .gitlab-ci.yml — KB Merge Gate (GitLab CI)
+# -----------------------------------------------------------------------------
+#  Mục tiêu:
+#    Chạy audit HOÀN TOÀN DETERMINISTIC (không LLM, không gọi Claude) khi có
+#    MR vào `dev` hoặc `main`, và khi push trực tiếp vào `dev`/`main`.
+#    Owner chỉ phải đọc kỹ những MR đã PASS lớp máy.
+#
+#  Triết lý gate (khớp CLAUDE.md §6 "Hard rules" + AUTOMATION.md §7):
+#    - Vi phạm Hard Rule (secret / anchor lệch / thiếu CHANGELOG / placeholder)
+#      hoặc benchmark verdict = FAIL  ->  CHẶN MR (pipeline fail).
+#    - verdict UNVERIFIED / INDICATIVE_ONLY  ->  CẢNH BÁO, không chặn
+#      (scaffold chưa scan code là UNVERIFIED hợp lệ).
+#    - Drift code↔manifest  ->  CHỈ ADVISORY, comment lên MR, không chặn.
+#    - Cross-file sync vi phạm  ->  CHẶN (Hard Rule §6, cross-file invariants).
+#    - Benchmark không reproducible (--determinism-check fail)  ->  CHẶN.
+#    - Linting (ruff + mypy)  ->  CHẶN. The _meta/scripts + _sync + kb_tools
+#      surface is fully annotated; mypy is a blocking gate (config in pyproject
+#      [tool.mypy]).
+#
+#  Đầu ra cho Owner: 1 comment tự động trên MR gồm verdict + scorecard + drift.
+#
+#  Yêu cầu CI/CD Variables (Settings → CI/CD → Variables):
+#    KB_BOT_TOKEN  (masked)  — Project/Group Access Token scope `api`, role
+#                              Reporter+ để job `mr:report` post note lên MR.
+#                              Thiếu token thì job vẫn chạy nhưng chỉ in ra log.
+# =============================================================================
+
+stages:
+  - lint            # Static analysis (ruff + mypy, both blocking)
+  - test            # pytest deterministic-core suite + golden fixtures (blocking)
+  - quick-audit     # Hard Rules — chạy song song, fail-fast
+  - benchmark       # Panel A scorecard + verdict gate + determinism
+  - report          # gom kết quả -> comment lên MR (advisory, không chặn)
+
+# ---------------------------------------------------------------------------
+#  Workflow rules — broadened to cover MRs targeting dev OR main, plus direct
+#  pushes to dev/main. Duplicate pipelines (branch + MR) are suppressed by
+#  preferring the MR event when both would fire.
+# ---------------------------------------------------------------------------
+workflow:
+  rules:
+    # MR targeting dev or main  (preferred event — suppresses branch pipeline)
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(dev|main)$/'
+    # Direct push to dev or main (e.g. merge commit landing on dev after MR approval)
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^(dev|main)$/'
+    - when: never
+
+default:
+  interruptible: true        # MR push mới -> hủy run cũ, tiết kiệm runner
+  tags:
+    - devenv                  # runner tag môi trường dev của git.fpt.net
+  # NOTE: the devenv runner is currently a SHELL executor (Python 3.6), so this
+  # image is IGNORED today — jobs self-provision Python 3.12 via uv (see
+  # &bootstrap_py). Declared so that if the runner is later switched to a Docker
+  # executor, a sane default image is in place (then the uv step is a fast no-op).
+  image: python:3.12
+
+variables:
+  GIT_DEPTH: "0"             # cần full history để git merge-base ra BASE_SHA đúng
+  # Proxy nội bộ FPT — runner devenv cần đi qua proxy để cài deps; bypass cho
+  # host nội bộ (git.fpt.net) + localhost. KB_HTTP_PROXY / KB_NO_PROXY là single
+  # source-of-truth: giá trị mặc định ở đây CÓ THỂ override bằng CI/CD Variable
+  # (Settings → CI/CD → Variables) khi proxy đổi — KHÔNG cần sửa YAML nữa (issue #8).
+  KB_HTTP_PROXY: "http://proxy.hcm.fpt.vn:80"
+  KB_NO_PROXY: "localhost,127.0.0.1,git.fpt.net,.fpt.net"
+  http_proxy: "$KB_HTTP_PROXY"
+  https_proxy: "$KB_HTTP_PROXY"
+  HTTP_PROXY: "$KB_HTTP_PROXY"
+  HTTPS_PROXY: "$KB_HTTP_PROXY"
+  no_proxy: "$KB_NO_PROXY"
+  NO_PROXY: "$KB_NO_PROXY"
+  # uv installer URL — mặc định trang chính thức astral.sh; override bằng CI/CD
+  # Variable để trỏ sang mirror nội bộ khi astral.sh không reachable (issue #8).
+  UV_INSTALL_URL: "https://astral.sh/uv/install.sh"
+
+# The devenv runner is a SHELL executor with Python 3.6 — too old for the engine
+# (needs >=3.8). Self-provision Python 3.12 with `uv` (no admin/root): install the
+# uv binary, fetch a standalone CPython 3.12, then create+activate a venv so
+# `python`/`python3` and venv console-scripts (ruff/mypy/pytest) all resolve to
+# 3.12 for the whole single-shell job. Uses the proxy already set in `variables`.
+# Deps are installed with `uv pip install` (the uv venv ships no system pip).
+#
+# RESILIENCE (issue #8): bootstrap is no longer a single point of failure. uv is
+# obtained via a fallback chain so a proxy change or an unreachable astral.sh
+# doesn't kill the whole pipeline:
+#   1. uv already on PATH (cached runner) → fast no-op
+#   2. $UV_INSTALL_URL (curl → wget) — point at an internal MIRROR via CI/CD var
+#   3. python3 -m pip install --user uv — works off an internal PyPI ($PIP_INDEX_URL)
+#      when astral.sh is down; the uv wheel ships the binary, installs on Py3.6.
+# Only fails if ALL paths fail, with an actionable message.
+.bootstrap_py: &bootstrap_py |
+  export UV_INSTALL_DIR="$HOME/.local/bin"
+  # user pip console-scripts (pip --user) land here on most distros; add up-front
+  # so a pip-installed uv is found by the command -v check below.
+  export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$(python3 -m site --user-base 2>/dev/null)/bin:$PATH"
+  if ! command -v uv >/dev/null 2>&1; then
+    echo "uv not found — bootstrapping (URL=$UV_INSTALL_URL)"
+    if command -v curl >/dev/null 2>&1 && curl -LsSf "$UV_INSTALL_URL" | sh; then
+      echo "uv installed via curl"
+    elif command -v wget >/dev/null 2>&1 && wget -qO- "$UV_INSTALL_URL" | sh; then
+      echo "uv installed via wget"
+    elif command -v python3 >/dev/null 2>&1 && python3 -m pip install --user --quiet uv; then
+      echo "uv installed via pip (--user, honors \$PIP_INDEX_URL mirror)"
+    else
+      echo "FAIL: could not bootstrap uv — tried curl/wget on '$UV_INSTALL_URL'"
+      echo "      and 'python3 -m pip install --user uv'. Set UV_INSTALL_URL to an"
+      echo "      internal mirror or PIP_INDEX_URL to an internal PyPI, then retry."
+      exit 1
+    fi
+  fi
+  export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$(python3 -m site --user-base 2>/dev/null)/bin:$PATH"
+  command -v uv >/dev/null 2>&1 || { echo "FAIL: uv still not on PATH after bootstrap"; exit 1; }
+  echo "uv: $(uv --version)"
+  uv python install 3.12
+  # Per-job venv (shell runner shares /tmp across jobs/runs; same-stage jobs run
+  # in parallel) — keep it OUT of the project dir so ruff/anchors/find don't scan
+  # site-packages. CI_JOB_ID is unique per job; --clear guards any stale reuse.
+  VENV="/tmp/kbvenv-${CI_JOB_ID:-local}"
+  uv venv --clear --python 3.12 "$VENV"
+  . "$VENV/bin/activate"
+  echo "Active: $(python -V 2>&1) @ $(command -v python)"
+
+# --- Base: chuẩn bị python deps + tính BASE_SHA phần MR thay đổi ---
+.kb_base:
+  before_script:
+    - *bootstrap_py
+    # Pinned versions for reproducibility — MUST match pyproject.toml#dependencies
+    # (single source of truth). Update both together, intentionally (issue #10).
+    - uv pip install --quiet pyyaml==6.0.1 jsonschema==4.26.0
+    # Compute BASE_SHA: for MR pipelines use merge-base; for push pipelines diff
+    # against origin branch tip (i.e., what just landed on dev/main).
+    - |
+      if [ -n "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" ]; then
+        git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        export BASE_SHA="$(git merge-base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" HEAD)"
+        echo "MR pipeline — diff range: $BASE_SHA..HEAD (target=$CI_MERGE_REQUEST_TARGET_BRANCH_NAME)"
+      else
+        git fetch -q origin "$CI_COMMIT_BRANCH"
+        export BASE_SHA="$(git rev-parse origin/${CI_COMMIT_BRANCH}^1 2>/dev/null || git rev-parse HEAD^1)"
+        echo "Push pipeline — diff range: $BASE_SHA..HEAD (branch=$CI_COMMIT_BRANCH)"
+      fi
+
+# =============================================================================
+#  STAGE 0 — LINT
+# =============================================================================
+
+# 0a. ruff — fast Python linter, BLOCKING (bad Python = bad CI scripts).
+lint:ruff:
+  stage: lint
+  before_script:
+    - *bootstrap_py
+    - uv pip install --quiet ruff==0.6.9
+  script:
+    - ruff check .
+  allow_failure: false
+
+# 0b. mypy — type checker, BLOCKING. The _meta/scripts, _sync and kb_tools
+#     surface is annotated and clean under the pinned mypy; config lives in
+#     [tool.mypy] (pyproject.toml). Bad/regressing types fail the pipeline like
+#     ruff does. The mypy pin is the SINGLE SOURCE OF TRUTH in pyproject.toml
+#     [project.optional-dependencies].dev (issue #12) and DUPLICATED here; bump
+#     together (CLAUDE.md rule 7). Code is kept clean under both this pin and
+#     mypy 2.x so a future bump cannot turn the gate red.
+lint:mypy:
+  stage: lint
+  before_script:
+    - *bootstrap_py
+    - uv pip install --quiet mypy==1.11.2 pyyaml==6.0.1 jsonschema==4.26.0
+  script:
+    - mypy _meta/scripts _sync kb_tools
+  allow_failure: false
+
+# =============================================================================
+#  STAGE 0.5 — TEST. pytest suite + golden fixtures cho lõi deterministic
+#  (scan-code / kb-benchmark / diff-manifest). BLOCKING — engine "đo độ đúng"
+#  của KB thì chính nó phải được test gác cổng trước mọi gate phía sau.
+#  `-e .` cài luôn dependency của pyproject (gồm tree-sitter + grammar) → chạy
+#  CẢ đường AST, không chỉ regex fallback. uv lo build (setuptools hiện đại).
+# =============================================================================
+test:pytest:
+  stage: test
+  variables:
+    # The AST scanner path MUST be verified in CI — a missing tree-sitter grammar
+    # is a HARD FAILURE, not a silent test skip (issue #9).
+    KB_REQUIRE_TREE_SITTER: "1"
+  before_script:
+    - *bootstrap_py
+    - uv pip install --quiet pytest==8.3.3 -e .
+  script:
+    # Fail fast and loud if the AST grammar did not install, otherwise the AST
+    # tests would skip and the suite would stay green with the AST path unverified.
+    # NOTE: keep this command free of '#' and em-dashes — the GitLab shell executor
+    # evals script lines and a bare '#' is parsed as a comment, truncating the string.
+    - python -c "import kb_tools.scanners.csharp_ast as m; assert m.TREE_SITTER_AVAILABLE, 'tree-sitter grammar not importable; AST scanner path would be skipped'"
+    - python -m pytest -q
+  allow_failure: false
+
+# =============================================================================
+#  STAGE 1 — QUICK AUDIT (Hard Rules). Mỗi job độc lập, chạy song song.
+# =============================================================================
+
+# 1a. Manifest hợp lệ + JSON-Schema gate.
+manifest:validate:
+  stage: quick-audit
+  extends: .kb_base
+  script:
+    - ./_meta/scripts/validate-manifest.sh
+    - |
+      python3 - <<'PY'
+      import json, sys, os, yaml, jsonschema
+      sf = "_meta/manifest.schema.json"
+      if not os.path.exists(sf):
+          print("manifest.schema.json absent — skipping JSON-Schema gate."); sys.exit(0)
+      schema = json.load(open(sf))
+      data = yaml.safe_load(open("_meta/manifest.yml"))
+      jsonschema.validate(data, schema)
+      print("manifest.yml valid against JSON-Schema.")
+      PY
+
+# 1b. Anchor BEGIN/END phải cân bằng (block scan-* là auto-managed).
+anchors:balanced:
+  stage: quick-audit
+  extends: .kb_base
+  script:
+    - |
+      fail=0
+      while IFS= read -r f; do
+        opens=$(grep -cE '^<!-- BEGIN: ' "$f" || true)
+        closes=$(grep -cE '^<!-- END: ' "$f" || true)
+        if [ "$opens" != "$closes" ]; then
+          echo "FAIL $f — anchor mismatch: BEGIN=$opens END=$closes"
+          fail=1
+        fi
+      done < <(find . -name '*.md' -not -path './.git/*' -not -path './_templates/*')
+      [ "$fail" = 0 ] && echo "All anchors balanced." || exit 1
+
+# 1c. Không để sót {{PLACEHOLDER}} trong knowledge xuất bản của MR.
+#     Loại trừ tài liệu vận hành (CLAUDE.md, AUTOMATION.md, AGENTS.md, README,
+#     .claude/, docs/) vì chúng mô tả token {{...}} một cách hợp lệ.
+placeholders:no-new:
+  stage: quick-audit
+  extends: .kb_base
+  # Advisory ONLY — scaffolds legitimately carry unresolved placeholder slots, so
+  # this never blocks. The placeholder case now exits 0 (clean green job + WARNING in
+  # logs) instead of `exit 1`; `allow_failure: true` is kept purely as a safety
+  # net for unexpected script/git errors, not to mask an intentional exit 1 (#11).
+  allow_failure: true
+  script:
+    - |
+      added=$(git diff "$BASE_SHA"..HEAD -- \
+                '[0-9][0-9]-*.md' 'services/**' 'runbooks/**' 'playbooks/**' \
+                '09-requirements/**' '10-adr/**' 'diagrams/**' '_meta/manifest.yml' \
+              | grep -E '^\+' | grep -vE '^\+\+\+' \
+              | grep -E '\{\{[A-Z_][A-Z0-9_]*\}\}' || true)
+      if [ -n "$added" ]; then
+        echo "WARNING (advisory, non-blocking): MR adds unresolved placeholders to published knowledge:"
+        echo "$added"
+      else
+        echo "No new placeholders in published knowledge."
+      fi
+
+# 1d. CHANGELOG phải được cập nhật (AUTOMATION.md: mọi MR thêm 1 dòng [Unreleased]).
+changelog:updated:
+  stage: quick-audit
+  extends: .kb_base
+  script:
+    - |
+      if git diff --name-only "$BASE_SHA"..HEAD | grep -qx 'CHANGELOG.md'; then
+        echo "CHANGELOG.md updated."
+      else
+        echo "FAIL: CHANGELOG.md not updated — every MR must add an entry under [Unreleased]."
+        exit 1
+      fi
+
+# 1e. Secret guard (Hard Rule §6: never commit secrets).
+secrets:guard:
+  stage: quick-audit
+  extends: .kb_base
+  script:
+    - |
+      blocked=$(git diff --name-only "$BASE_SHA"..HEAD \
+        | grep -iE '(^|/)(\.env\.(production|staging)|.*secret.*\.json|.*credentials.*\.json|.*-key\.json|serviceaccount.*\.json)$' || true)
+      leaks=$(git diff "$BASE_SHA"..HEAD | grep -E '^\+' | grep -vE '^\+\+\+' \
+        | grep -iEn '(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[0-9A-Za-z-]+|ghp_[0-9A-Za-z]{36}|glpat-[0-9A-Za-z_-]{20}|password\s*[:=]\s*["'"'"'][^"'"'"' ]{6,})' || true)
+      if [ -n "$blocked" ] || [ -n "$leaks" ]; then
+        echo "FAIL: suspected secret/credential in MR — BLOCKED:"
+        [ -n "$blocked" ] && { echo "  Blocked files:"; echo "$blocked"; }
+        [ -n "$leaks" ]   && { echo "  Secret patterns:"; echo "$leaks"; }
+        exit 1
+      fi
+      echo "No secrets detected in diff."
+
+# 1f. Cross-file invariants sync (Hard Rule §6: keep cross-file invariants in sync).
+#     Runs check-cross-file-sync.py from the kb-review skill. BLOCKING.
+sync:cross-file:
+  stage: quick-audit
+  extends: .kb_base
+  script:
+    - python3 .claude/skills/kb-review/scripts/check-cross-file-sync.py
+  allow_failure: false
+
+# 1g. Self-describing frontmatter present on every taxonomy doc 00-14 (OKF-style
+#     interop: each file carries machine-queryable type/title/description/tags/
+#     updated). BLOCKING — backfill with `check-frontmatter.py --apply`.
+frontmatter:present:
+  stage: quick-audit
+  extends: .kb_base
+  script:
+    - python3 _meta/scripts/check-frontmatter.py
+  allow_failure: false
+
+# 1h. OKF export smoke — the KB → Open Knowledge Format adapter must keep
+#     running standalone against the REAL KB content and emit a valid bundle
+#     (every concept carries `type`, index.md + log.md present). Complements the
+#     fixture-based pytest (test_export_okf.py) with real-content coverage so the
+#     one-way OKF interop path can't silently rot. BLOCKING — deterministic.
+okf:export:
+  stage: quick-audit
+  extends: .kb_base
+  script:
+    - python3 _meta/scripts/export-okf.py --out /tmp/okf-ci
+    - |
+      python3 - <<'PY'
+      import sys
+      from pathlib import Path
+      import yaml
+      out = Path("/tmp/okf-ci")
+      md = list(out.rglob("*.md"))
+      assert md, "OKF bundle is empty"
+      assert (out / "index.md").exists(), "missing index.md"
+      assert (out / "log.md").exists(), "missing log.md"
+      missing = []
+      for f in md:
+          t = f.read_text(encoding="utf-8")
+          block = t[3:t.find("\n---", 3)] if t.startswith("---") else ""
+          meta = yaml.safe_load(block) if block else None
+          if not (isinstance(meta, dict) and meta.get("type")):
+              missing.append(str(f.relative_to(out)))
+      if missing:
+          sys.exit("OKF concepts missing `type` frontmatter: " + ", ".join(missing))
+      print(f"OKF bundle OK — {len(md)} concept files, all carry `type`.")
+      PY
+  allow_failure: false
+
+# =============================================================================
+#  STAGE 2 — BENCHMARK (Panel A scorecard) + verdict gate + determinism.
+# =============================================================================
+
+# 2a. Main benchmark run — verdict FAIL blocks the MR.
+kb:benchmark:
+  stage: benchmark
+  extends: .kb_base
+  needs:
+    - manifest:validate
+    - anchors:balanced
+    - changelog:updated
+    - secrets:guard
+    - sync:cross-file
+  script:
+    - python3 _meta/scripts/kb-benchmark.py | tee benchmark.txt
+    - |
+      python3 - <<'PY'
+      import glob, json, os, sys
+      files = sorted(glob.glob("_meta/snapshots/kb-benchmark-*.json"))
+      if not files:
+          print("FAIL: no JSON snapshot from benchmark"); sys.exit(2)
+      data = json.load(open(files[-1], encoding="utf-8"))
+      r = data.get("report", data)
+      verdict, agg = r.get("verdict", "UNKNOWN"), r.get("aggregate", 0.0)
+      print(f"VERDICT={verdict} aggregate={agg:.1f}/10")
+      with open("kb.env", "w") as f:
+          f.write(f"KB_VERDICT={verdict}\nKB_AGGREGATE={agg:.1f}\n")
+      if verdict == "FAIL":
+          print("Benchmark FAIL — blocking MR."); sys.exit(1)
+      if verdict in ("UNVERIFIED", "INDICATIVE_ONLY"):
+          print("WARNING: verdict not PASS (allowed through; Owner must review manually).")
+      PY
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - benchmark.txt
+    reports:
+      dotenv: kb.env
+
+# 2b. Determinism check — asserts the benchmark produces the same score when
+#     run twice in succession. BLOCKING: non-deterministic tooling erodes trust
+#     in every other gate. Uses the --determinism-check flag in kb-benchmark.py.
+kb:determinism:
+  stage: benchmark
+  extends: .kb_base
+  needs:
+    - manifest:validate
+    - anchors:balanced
+    - secrets:guard
+  script:
+    - python3 _meta/scripts/kb-benchmark.py --determinism-check
+  allow_failure: false
+
+# =============================================================================
+#  STAGE 3 — DRIFT (advisory) + COMMENT lên MR cho Owner đọc trước.
+# =============================================================================
+
+# 3a. Drift code↔manifest — chỉ chạy khi đã cấu hình scan-config; không chặn.
+kb:drift:
+  stage: report
+  extends: .kb_base
+  needs: ["kb:benchmark"]
+  allow_failure: true
+  script:
+    - |
+      if [ -f _meta/config/scan-config.yml ]; then
+        mkdir -p _meta/snapshots
+        python3 ./_meta/scripts/scan-code.py --json -o _meta/snapshots/mr.json
+        python3 ./_meta/scripts/diff-manifest.py --snapshot _meta/snapshots/mr.json | tee drift.txt || true
+      else
+        echo "scan-config.yml not configured — skipping drift." | tee drift.txt
+      fi
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - drift.txt
+
+# 3b. Gom verdict + scorecard + drift -> 1 note trên MR. Không chặn merge.
+mr:report:
+  stage: report
+  extends: .kb_base
+  needs: ["kb:benchmark", "kb:drift"]
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - |
+      ICON="OK"; [ "$KB_VERDICT" != "PASS" ] && ICON="WARNING"
+      {
+        echo "## [${ICON}] KB Merge Gate — \`$KB_VERDICT\` (aggregate ${KB_AGGREGATE}/10)"
+        echo
+        echo "Deterministic gate ran before Owner reads MR. Hard Rules pass = all \`quick-audit\` jobs green."
+        echo
+        echo "<details><summary>Panel A scorecard</summary>"
+        echo; echo '```'; tail -n 25 benchmark.txt 2>/dev/null; echo '```'; echo "</details>"
+        echo
+        echo "<details><summary>Drift code vs manifest (advisory)</summary>"
+        echo; echo '```'; head -n 40 drift.txt 2>/dev/null; echo '```'; echo "</details>"
+        echo
+        echo "_Auto-generated by pipeline \`$CI_PIPELINE_ID\`. Verdict \`FAIL\` was blocked earlier; \`UNVERIFIED/INDICATIVE_ONLY\` requires Owner manual review._"
+      } > note.md
+      if [ -z "$KB_BOT_TOKEN" ]; then
+        echo "WARNING: KB_BOT_TOKEN missing — printing note to log instead of posting to MR:"; cat note.md; exit 0
+      fi
+      curl -sS --fail-with-body \
+        --header "PRIVATE-TOKEN: $KB_BOT_TOKEN" \
+        --header "Content-Type: application/json" \
+        --data "$(python3 -c 'import json,sys;print(json.dumps({"body":open("note.md").read()}))')" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes" \
+        && echo "Posted note to MR !$CI_MERGE_REQUEST_IID"

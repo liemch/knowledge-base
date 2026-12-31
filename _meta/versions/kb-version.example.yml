@@ -1,0 +1,47 @@
+# kb-version.example.yml — MẪU pin ENGINE VERSION của KB-template
+#
+# Đây là FILE MẪU (đúng convention scan-config.example.yml / kb-sync-state.example.yml).
+# Khi onboard một KB mới: copy file này thành `_meta/versions/kb-version.yml` rồi điền
+# engine_version đang dùng + mục history `action: init` đầu tiên.
+#
+#   cp _meta/versions/kb-version.example.yml _meta/versions/kb-version.yml
+#
+# File live `kb-version.yml` được /kb-upgrade đọc & bump. File .example này chỉ là mẫu,
+# KHÔNG được script đọc.
+#
+# ════════════════════════════════════════════════════════════════════════════
+# PHÂN BIỆT — 3 trục version, ĐỪNG LẪN (đây là chỗ dễ nhầm nhất):
+#
+#   1. kb-version.yml#engine_version  (FILE NÀY pin)
+#      = team đang xài ENGINE version nào của KB-template. /kb-upgrade đọc để tính
+#        delta, rồi BUMP khi mỗi bậc upgrade pass audit. Việc giữa TEAM ↔ UPSTREAM.
+#
+#   2. kb-sync-state.yml  (FILE KHÁC — KHÔNG trộn vào đây)
+#      = team gen/sync DOCS tới đâu (init/resume/sync, scanned_at_commit per-service,
+#        phases_done). /kb-generate đọc & ghi. Việc giữa TEAM ↔ CODEBASE của họ.
+#
+#   3. manifest.yml#version
+#      = version NỘI DUNG manifest của team. KHÔNG phải engine version.
+#
+# ════════════════════════════════════════════════════════════════════════════
+# SemVer của engine_version (nguồn chính thức = suite_version trong kb-expectations.yml):
+#   MAJOR  = đổi schema / bỏ check (breaking)
+#   MINOR  = thêm tính năng (vd scanner mới, skill mới)
+#   PATCH  = fix bug
+# Upstream tag mỗi release: v1.0.0, v1.1.0, … /kb-upgrade nâng TUẦN TỰ từng bậc liền kề.
+# ════════════════════════════════════════════════════════════════════════════
+
+# Version engine đang dùng — điền khớp suite_version trong _meta/benchmark/kb-expectations.yml
+# lúc clone/khởi tạo.
+engine_version: "1.0.0"
+
+# Audit trail APPEND-ONLY. Mỗi mục: { date, version, action, audit_verdict, status?, pending? }.
+#   action: init     — lúc clone/khởi tạo KB ở engine version đó (vết khởi điểm).
+#           migrate  — KB cũ (nhận ngoài git lineage) MIGRATE lên engine mới (/kb-upgrade MODE MIGRATE).
+#           upgrade  — nâng engine từ main mới (/kb-upgrade MODE UPGRADE), audit-sau đạt.
+#   audit_verdict    — verdict của lớp audit tại mốc đó (chỉ ghi/bump khi audit đạt).
+#   status           — complete = KB READY | incomplete = engine+DATA đã sang nhưng còn PENDING
+#                      (vd cần source code để vá). MẶC ĐỊNH complete.
+#   pending          — (khi status=incomplete) tóm tắt việc còn lại để lần sau làm tiếp.
+history:
+  - { date: 2026-01-01, version: "1.0.0", action: init, audit_verdict: PASS }

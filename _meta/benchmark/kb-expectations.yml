@@ -1,0 +1,165 @@
+# kb-expectations.yml — Bản hợp đồng (contract) benchmark cho TOÀN BỘ knowledge base
+#
+# File NÀY chính là "1 chuẩn benchmark cho toàn bộ KB". Nó là DATA, không phải code:
+# script `_meta/scripts/kb-benchmark.py` đọc file này để biết phải chấm những gì, mỗi
+# check nặng bao nhiêu, và xếp verdict thế nào. KHÔNG hardcode trọng số trong script.
+#
+# Vì sao tách ra YAML?
+#   - Trọng số (weight) mang tính CHỦ QUAN theo thiết kế — đội ngũ có quyền tranh luận và
+#     chỉnh. Để chúng trong data nghĩa là sửa chuẩn = sửa 1 dòng YAML + bump `suite_version`,
+#     không phải sửa logic chấm điểm.
+#   - File được version hoá (`suite_version`, SemVer). Đổi tập check / đổi tier = MAJOR;
+#     thêm check mới / đổi mô tả = MINOR; chỉnh chữ = PATCH.
+#   - File này ĐƯỢC PHÉP (và NÊN) sửa khi KB trưởng thành. Nó là điểm thảo luận, không phải
+#     hằng số bất biến.
+#
+# Triết lý (mượn từ ossf/scorecard, great-expectations, promptfoo, SWE-bench):
+#   - Mỗi check chấm 0..10, nhân `weight` theo tier → điểm tổng risk-weighted.
+#   - "Đừng tin mỗi điểm tổng — luôn xem từng dòng check" (ossf/scorecard).
+#   - Critical check có quyền PHỦ QUYẾT verdict (gate), không bị trung bình hoá làm loãng.
+#   - N/A là trạng thái hạng nhất: một Critical check N/A vì CHƯA SCAN code KHÔNG được
+#     biến mất âm thầm — nó kéo verdict trần xuống UNVERIFIED.
+
+suite_version: "1.5.0"
+
+# ---------------------------------------------------------------------------
+# min_sample — ngưỡng đủ dữ liệu (data-sufficiency guard).
+# Khi mẫu số (denominator) của một dimension < min_sample, kết quả chỉ mang tính
+# tham khảo: gắn badge INSUFFICIENT (n<N) + watermark INDICATIVE_ONLY. Tránh "9/10"
+# tự tin giả tạo khi mới có 1 service / 1 feature (n=1 trên repo seed).
+# ---------------------------------------------------------------------------
+min_sample: 3
+
+# ---------------------------------------------------------------------------
+# fault_tags — nhãn lỗi gắn cho mỗi failure để phân loại bản chất sai sót.
+#   missing_info : thiếu thông tin (doc/anchor/requirement chưa có)
+#   wrong_info   : thông tin sai (drift — doc nói khác code)
+#   outdated     : lỗi thời (snapshot stale, changelog không cập nhật)
+#   ambiguous    : nhập nhằng (không xác định được vì thiếu dữ liệu để kiểm)
+# ---------------------------------------------------------------------------
+fault_tags: [missing_info, wrong_info, outdated, ambiguous]
+
+# ---------------------------------------------------------------------------
+# Bảng trọng số theo tier (mỗi check map vào đúng 1 tier).
+#   Critical = 10  | High = 7.5 | Medium = 5 | Low = 2.5
+# Trọng số là quan điểm thiết kế — sửa được, nhưng phải bump suite_version.
+# ---------------------------------------------------------------------------
+tier_weights:
+  Critical: 10
+  High: 7.5
+  Medium: 5
+  Low: 2.5
+
+# ---------------------------------------------------------------------------
+# checks — 9 check cấu trúc của Panel A (deterministic, script tự chấm 100%).
+# Mỗi check chấm 0..10. aggregate = Σ(score·weight) / Σ(weight) trên các check
+# KHÔNG-N/A. Critical check khi N/A (chưa scan code) sẽ kéo verdict trần xuống
+# UNVERIFIED (xem verdict_tiers).
+#
+# na_when: điều kiện check trở thành N/A (không tính vào aggregate) — ghi rõ để
+# người đọc biết vì sao một check biến mất khỏi điểm, thay vì đoán.
+# ---------------------------------------------------------------------------
+checks:
+  - id: manifest-validity
+    tier: Critical
+    weight: 10
+    description: >-
+      Manifest hợp lệ: `validate-manifest.sh` exit 0, mọi knowledge_anchor / ADR /
+      runbook reference phân giải được tới file + marker BEGIN. Mỗi dòng ✗ (FATAL) trừ điểm.
+      Đây là nền móng — manifest hỏng thì mọi check khác mất chỗ dựa.
+
+  - id: manifest-code-drift
+    tier: Critical
+    weight: 10
+    description: >-
+      Manifest khớp code thực tế: `diff-manifest.py --json` so endpoint/permission/grpc
+      khai trong manifest với cái scan được từ source. matches cao, undocumented (in_code_not_in_manifest)
+      và stale (in_manifest_not_in_code) thấp thì điểm cao; stale tính nặng 2× vì là "doc nói có, code không có".
+    na_when: >-
+      Không có code scan được (matches + undocumented = 0, ví dụ latest.json scan 0 endpoint
+      vì chưa wire source thật). Khi đó check N/A → verdict trần = UNVERIFIED (không auto-FAIL,
+      không badge xanh giả). Đây là fix quan trọng nhất của bộ benchmark.
+
+  - id: anchor-integrity
+    tier: High
+    weight: 7.5
+    description: >-
+      Anchor cân bằng: mỗi `<!-- BEGIN: id -->` có đúng một `<!-- END: id -->`, không lệch,
+      không thiếu anchor mà manifest tham chiếu. Anchor hỏng = scan pipeline ghi sai chỗ.
+
+  - id: requirement-traceability
+    tier: High
+    weight: 7.5
+    description: >-
+      Vòng truy vết REQ→feature→test khép kín. Trung bình 3 tỷ lệ: feature có requirement_ids /
+      REQ approved được tham chiếu bởi ít nhất 1 feature / REQ done|verified có test artifact thật.
+      Tái dùng logic agents/kb-traceability-auditor.md (read-only).
+
+  - id: doc-coverage
+    tier: High
+    weight: 7.5
+    description: >-
+      Độ phủ tài liệu. Trung bình: service trong manifest có doc non-stub / knowledge_anchor
+      phân giải được / file taxonomy 00-14 có nội dung > ngưỡng byte (không phải stub rỗng).
+
+  - id: source-freshness
+    tier: Medium
+    weight: 5
+    description: >-
+      Snapshot tươi: source_commit từng service trong latest.json khớp HEAD của source tree.
+      Lệch = doc sinh từ snapshot có thể đã cũ. Tái dùng Source Freshness Gate của validate-manifest.sh (⚠-only).
+    na_when: >-
+      Chưa có snapshot (_meta/snapshots/latest.json không tồn tại) hoặc service ghi source_commit
+      = "unknown" (không phải git repo). Không kết luận được tươi/cũ → N/A.
+
+  - id: link-integrity
+    tier: Medium
+    weight: 5
+    description: >-
+      Không có dead internal link: mọi link nội bộ giữa các file knowledge phân giải tới file
+      tồn tại. agents/kb-auditor.md §2 đọc + triage check này (không grep lại tay).
+
+  - id: placeholder-hygiene
+    tier: Low
+    weight: 2.5
+    description: >-
+      Không còn placeholder `{{...}}` lạc ngoài thư mục template (`_templates/`, `09-requirements/_templates/`).
+      Placeholder sót = scaffold chưa điền xong. agents/kb-auditor.md §2 đọc + triage check này.
+
+  - id: changelog-currency
+    tier: Low
+    weight: 2.5
+    description: >-
+      Diff hiện tại có đụng knowledge thì CHANGELOG.md `[Unreleased]` phải được cập nhật cùng diff.
+      Tái dùng check 2 của .claude/skills/kb-review/SKILL.md (diff-scoped).
+    na_when: >-
+      Cây làm việc sạch (git status không có thay đổi knowledge) → không có gì để đòi changelog → N/A.
+
+# ---------------------------------------------------------------------------
+# verdict_tiers — xếp hạng verdict, ưu tiên TỪ TRÊN XUỐNG (precedence cao → thấp).
+# Đánh giá lần lượt: điều kiện nào đúng TRƯỚC thì verdict dừng ở đó (cap).
+#   FAIL            > UNVERIFIED > INDICATIVE_ONLY > PASS
+# Một Critical 0 điểm thắng tất cả; UNVERIFIED (chưa scan) thắng INDICATIVE_ONLY và PASS;
+# thiếu mẫu (n<min_sample) hạ trần xuống INDICATIVE_ONLY; còn lại mới là PASS.
+# ---------------------------------------------------------------------------
+verdict_tiers:
+  - verdict: FAIL
+    precedence: 1
+    rule: >-
+      Có ít nhất một Critical check ÁP DỤNG ĐƯỢC (không N/A) bị chấm 0 điểm
+      (vd manifest-validity exit != 0, hoặc drift đã scan nhưng matches = 0).
+  - verdict: UNVERIFIED
+    precedence: 2
+    rule: >-
+      Một Critical check là N/A vì CHƯA SCAN code (manifest-code-drift na_when đúng).
+      Không thể khẳng định doc khớp code → verdict trần bị giới hạn ở UNVERIFIED, hiện badge rõ.
+  - verdict: INDICATIVE_ONLY
+    precedence: 3
+    rule: >-
+      Có ít nhất một dimension với mẫu số (denominator) < min_sample. Điểm vẫn tính nhưng
+      gắn badge INSUFFICIENT (n<min_sample) + watermark INDICATIVE_ONLY — chỉ mang tính tham khảo.
+  - verdict: PASS
+    precedence: 4
+    rule: >-
+      Không rơi vào ba trường hợp trên: mọi Critical áp dụng được đều > 0, không Critical nào
+      N/A vì thiếu scan, mọi dimension đủ mẫu (>= min_sample).

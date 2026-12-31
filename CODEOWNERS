@@ -1,0 +1,10 @@
+# CODEOWNERS — GitLab code ownership for the knowledge-base repo.
+# Owners listed here are automatically requested for review on merge requests
+# that touch matching paths. See:
+# https://docs.gitlab.com/ee/user/project/codeowners/
+#
+# Syntax: <path-pattern>  <owner1> [<owner2> ...]
+# Owners must be members of the project (by email or @username).
+
+# Default owner for everything in the repo.
+* tambn3@fpt.com

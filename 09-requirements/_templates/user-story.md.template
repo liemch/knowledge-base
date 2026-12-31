@@ -1,0 +1,80 @@
+<!--
+  USER STORY TEMPLATE — Agile user story (lightweight)
+  Copy thành: backlog/{{REQ_ID}}-{{SLUG}}.md
+  Dùng khi story đủ nhỏ để xong trong 1-3 ngày.
+-->
+
+---
+id: "{{REQ_ID}}"
+title: "{{TITLE}}"
+type: "user-story"
+status: "{{STATUS}}"
+priority: "{{PRIORITY}}"
+target_service: "{{TARGET_SERVICE}}"
+bounded_context: "{{BOUNDED_CONTEXT}}"
+author: "{{AUTHOR}}"
+reviewers: []
+created: "{{DATE}}"
+updated: "{{DATE}}"
+sprint: "{{SPRINT}}"
+story_points: null
+parent_epic: null
+business_rules: []
+source_docs: []
+acceptance_criteria_count: 0
+---
+
+# {{REQ_ID}} — {{TITLE}}
+
+## Story
+
+> **Là** {{PERSONA}}
+> **Tôi muốn** {{WANT}}
+> **Để** {{BENEFIT}}
+
+## Bối cảnh (Context)
+
+{{CONTEXT_2_3_SENTENCES}}
+
+## Acceptance Criteria
+
+### AC-001 — {{AC_NAME_1}}
+
+**Given** {{GIVEN_1}}
+**When** {{WHEN_1}}
+**Then** {{THEN_1}}
+
+### AC-002 — {{AC_NAME_2}}
+
+**Given** {{GIVEN_2}}
+**When** {{WHEN_2}}
+**Then** {{THEN_2}}
+
+### AC-003 — Negative case
+
+**Given** {{NEG_GIVEN}}
+**When** {{NEG_WHEN}}
+**Then** {{NEG_THEN_ERROR_OR_REJECTION}}
+
+## Definition of Done
+
+- [ ] Code merged vào branch chính của service `{{TARGET_SERVICE}}`
+- [ ] Migration apply success (nếu có schema change)
+- [ ] Unit test cover ≥ 80% logic mới
+- [ ] AC verified manual hoặc auto
+- [ ] Manifest `_meta/manifest.yml` cập nhật `requirement_ids: [{{REQ_ID}}]`
+- [ ] CHANGELOG entry
+- [ ] PR review approved
+- [ ] Deploy staging + smoke test pass
+
+## Technical notes (optional — dev fill khi pickup)
+
+- Files dự kiến đụng: {{FILES_TO_TOUCH}}
+- gRPC call mới: {{GRPC_CALLS}}
+- Permission mới: {{NEW_PERMISSIONS}}
+
+## Liên quan
+
+- Business rules: [[BR-{{BR_ID}}]]
+- Parent epic: {{PARENT_EPIC}}
+- Related: [[REQ-{{RELATED_REQ}}]]

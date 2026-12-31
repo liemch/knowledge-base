@@ -1,0 +1,45 @@
+# Code scan configuration (SEED).
+#
+# Tells scan-code.py what to scan, where, and which language each service uses.
+# Generated from _meta/config/scan-config.example.yml for the seed "ticket" service.
+#
+# NOTE: This is SEED config. There is no real source repo wired up yet, so
+# `code_root` points back at the knowledge-base root and the seed service path
+# points at the existing `services/` directory. The scanner therefore runs the
+# full pipeline cleanly and finds 0 endpoints (there is no .cs code to scan).
+# When onboarding a real codebase, set `code_root` to the source repo location
+# and point each service `path` at its real source folder.
+
+version: "0.1.0"
+
+# Where the source code lives, relative to the knowledge-base root.
+# Seed: point back at the knowledge-base root itself (no external source repo yet).
+code_root: "."
+
+# Glob patterns to always ignore.
+ignore:
+  - "**/node_modules/**"
+  - "**/.git/**"
+  - "**/bin/**"
+  - "**/obj/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.next/**"
+  - "**/.venv/**"
+  - "**/__pycache__/**"
+
+services:
+  # ─── Seed service "ticket" ──────────────────────────────────────
+  # path points at the existing `services/` dir so the detector has a real,
+  # existing folder to walk. There is no .cs source there, so the scan yields
+  # 0 endpoints — that is expected for the seed.
+  - id: ticket
+    path: services
+    language: dotnet
+    route_prefix: "/tickets"
+
+# Detector tuning. Override per-service patterns when conventions differ.
+detectors:
+  dotnet:
+    permission_key_pattern: '"([A-Z][A-Za-z0-9]+(?:\.[A-Z][A-Za-z0-9]+)+)"'
+    worker_markers: ["BackgroundService", "IBackgroundJob", "Quartz.IJob"]

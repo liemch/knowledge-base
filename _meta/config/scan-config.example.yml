@@ -1,0 +1,99 @@
+# Code scan configuration — copy to _meta/config/scan-config.yml and edit.
+#
+# Tells scan-code.py what to scan, where, and which language each service uses.
+# Add one entry under services: per service in your project.
+
+version: "0.1.0"
+
+# Where the source code lives, relative to the knowledge-base root.
+# Use ".." if your knowledge-base sits beside the code repos.
+code_root: ".."
+
+# Glob patterns to always ignore.
+ignore:
+  - "**/node_modules/**"
+  - "**/.git/**"
+  - "**/bin/**"
+  - "**/obj/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.next/**"
+  - "**/.venv/**"
+  - "**/__pycache__/**"
+
+services:
+  # ─── Example 1: .NET service ────────────────────────────────────
+  - id: orders
+    path: orders-api
+    language: dotnet
+    # Optional: prefix added in front of [Route] templates to produce a full URL.
+    # If omitted, the scanner reads the first `DefaultRoute = "/..."` constant it finds.
+    route_prefix: "/api/orders"
+
+  # ─── Example 2: TypeScript / React SPA ──────────────────────────
+  - id: web-app
+    path: web-app
+    language: typescript-react
+    # Where react-router routes live (file matching this glob is scanned).
+    routes_glob: "src/App.tsx"
+    # Where Redux slices / Zustand stores live.
+    state_glob: "src/**/*Slice.ts"
+
+  # ─── Example 3: Python (FastAPI / Flask) ────────────────────────
+  - id: billing
+    path: billing-svc
+    language: python
+    # Python frameworks the scanner understands.
+    framework: fastapi          # fastapi | flask | django-rest
+    # Module entry point — usually the file that calls FastAPI() / Flask().
+    entry: "billing/main.py"
+
+  # ─── Example 4: Go ──────────────────────────────────────────────
+  - id: shipping
+    path: shipping
+    language: go
+    # Where HTTP handlers register routes.
+    router_globs:
+      - "cmd/**/*.go"
+      - "internal/http/**/*.go"
+
+  # ─── Example 5: Angular (NgModule + RouterModule) ───────────────
+  # For classic Angular apps (forRoot/forChild routing, service-based or
+  # NgRx state). NOT the same as `typescript-react` (which expects React
+  # <Route> JSX + Redux createSlice). The detector reads:
+  #   - routes + route-level permissions (data.appCode/actionCode) from
+  #     *-routing.module.ts
+  #   - HTTP endpoints from *.service.ts (wrapper calls like
+  #     baseApiService.get/post + path-constant assembly)
+  - id: web-portal
+    path: web-portal
+    language: angular
+    # Glob (relative to the service path) for route modules.
+    routing_glob: "**/*-routing.module.ts"
+    # Glob for Angular services that issue HTTP calls.
+    service_glob: "**/*.service.ts"
+
+  # ─── Example 6: Flutter / Dart ──────────────────────────────────
+  # For Flutter mobile apps. The detector reads:
+  #   - routes from the central route table (Routes class + onGenerateRoute
+  #     switch mapping a route-name const → a Screen/Page widget)
+  #   - state modules: BLoC/Cubit classes (incl. project BaseBloc/BaseCubit)
+  #   - endpoint URL constants from *url*.dart / repos (resolves $ref interpolation)
+  - id: mobile-app
+    path: mobile-app
+    language: flutter
+    # Central route table file (relative to the service path).
+    route_file: "lib/route/page_routes.dart"
+
+# Detector tuning. Override per-service patterns when conventions differ.
+detectors:
+  dotnet:
+    # Regex to find permission key constants — one capture group with the key.
+    permission_key_pattern: '"([A-Z][A-Za-z0-9]+(?:\.[A-Z][A-Za-z0-9]+)+)"'
+    # Worker base classes / interfaces. Files containing these are treated as background jobs.
+    worker_markers: ["BackgroundService", "IBackgroundJob", "Quartz.IJob"]
+  python:
+    permission_key_pattern: 'Permissions?\.([A-Za-z0-9_.]+)'
+    worker_markers: ["celery.task", "@app.task", "schedule.every"]
+  typescript-react:
+    state_pattern: 'createSlice\(\{\s*name:\s*[\'"]([^\'"]+)[\'"]'

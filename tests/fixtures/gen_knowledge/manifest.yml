@@ -1,0 +1,15 @@
+project:
+  name: gen-knowledge-fixture
+events:
+  - id: order.created
+    kind: domain
+    producer: orders
+    consumers:
+      - webui
+      - billing
+    transport: kafka
+  - id: order.shipped
+    kind: domain
+    producer: orders
+    consumers: []
+    transport: kafka

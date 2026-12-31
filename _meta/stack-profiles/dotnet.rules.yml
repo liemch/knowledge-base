@@ -1,0 +1,20 @@
+# Path-scoped convention rules for the .NET stack.
+# gen-repo-skills.py emits each entry as <repo>/.claude/rules/<name>.md with `paths:`
+# frontmatter, so the rule loads only when the agent touches a matching file — cheaper
+# and better-timed than convention prose in CLAUDE.md (which loads every session).
+# Source of truth for the canonical "how to build / layout" stays in dotnet.md.
+rules:
+  - name: dotnet-controllers
+    # `derive_from` rebinds `paths` to the dirs where the scanner actually found HTTP endpoints in
+    # THIS repo; `paths` below is only the fallback when no scan is available at generation time.
+    derive_from: endpoints
+    paths: ["**/Controllers/*Controller.cs"]
+    body: |
+      - Keep the action route under the controller's resource prefix (`[Route("api/v1/<resource>")]`); no global prefix.
+      - Constructor injection only; register any new service in the DI composition root (`Program.cs`/`Startup.cs`/`*Extensions.cs`) in the SAME change.
+      - Async all the way (`async Task<ActionResult<T>>`); suffix `Async` on async methods.
+  - name: dotnet-tests
+    paths: ["**/*.Tests/**/*.cs", "**/*.UnitTests/**/*.cs"]
+    body: |
+      - One test class per unit; `MethodName_State_Expected` naming.
+      - Cover the happy path + at least one edge case; xUnit `[Fact]`/`[Theory]` (or `[Test]` for NUnit).

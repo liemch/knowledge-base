@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "_comment": "Knowledge-base scaffold Claude Code settings. Edit per project — see .claude/README.md.",
+  "permissions": {
+    "deny": [
+      "Read(**/*firebase*admin*sdk*.json)",
+      "Read(**/appsettings.Production.json)",
+      "Read(**/appsettings.Staging.json)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.prod)",
+      "Read(**/secrets/**)",
+      "Read(**/*.pfx)",
+      "Read(**/*.p12)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/id_rsa)",
+      "Read(**/id_ed25519)",
+      "Bash(rm -rf /:*)",
+      "Bash(rm -rf ~:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard HEAD~:*)",
+      "Bash(git branch -D main:*)",
+      "Bash(git branch -D master:*)",
+      "Bash(git config --global:*)",
+      "Bash(npm publish:*)"
+    ],
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(yq:*)",
+      "Bash(jq:*)",
+      "Bash(./_meta/scripts/*:*)",
+      "Bash(./_sync/drive/outbound/scripts/*:*)",
+      "Bash(./_sync/drive/inbound/scripts/*:*)",
+      "Bash(./scripts/*:*)",
+      "Bash(./agents/*:*)",
+      "Bash(.claude/hooks/*:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/block-git-at-root.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": ".claude/hooks/block-secret-read.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/block-write-outside-kb.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude_ai_Google_Drive__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/block-drive-out-of-scope.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "env": {
+    "KNOWLEDGE_BASE_DIR": "{{KNOWLEDGE_BASE_DIR}}",
+    "CODE_ROOT": "{{CODE_ROOT}}"
+  }
+}

@@ -1,0 +1,12 @@
+# Path-scoped convention rules for the Flutter stack.
+# gen-repo-skills.py emits each entry as <repo>/.claude/rules/<name>.md with `paths:`
+# frontmatter, so the rule loads only when the agent touches a matching file — cheaper
+# and better-timed than convention prose in CLAUDE.md (which loads every session).
+# Source of truth for the canonical "how to build / layout" stays in flutter.md.
+rules:
+  - name: flutter-widgets
+    paths: ["lib/**/widgets/**/*.dart", "lib/**/pages/**/*.dart", "lib/features/**/*.dart"]
+    body: |
+      - Widgets are immutable; prefer `const` constructors; one widget per file (snake_case filename).
+      - No direct HTTP in widgets — go through `services/`/`repositories/`.
+      - Navigate via named routes; keep routing centralized in the route file.

@@ -1,0 +1,50 @@
+<!--
+  BOUNDED CONTEXT TEMPLATE — copy + fill placeholders, insert vào 04-business-domain.md
+  Dùng KHI thêm 1 bounded context HOÀN TOÀN MỚI (vd: thêm domain "Invoicing", "Payroll").
+  Quan trọng: phải cập nhật manifest.yml bounded_contexts + services nếu service mới.
+-->
+
+<!-- BEGIN: bounded-context-{{BC_ID}} -->
+## {{SECTION_NUMBER}}. Bounded Context — {{BC_NAME}}
+
+> **Owner service:** `{{OWNER_SERVICE}}` · **Schema:** `{{DB_SCHEMA}}` · **Storage:** {{STORAGE_TYPE}}
+
+### {{SECTION_NUMBER}}.1. Mục đích
+
+{{BC_PURPOSE}}
+
+### {{SECTION_NUMBER}}.2. Aggregates
+
+| Entity | Base class | PK | Mục đích |
+|--------|-----------|-----|---------|
+| `{{AGGREGATE_1}}` | `{{BASE_1}}` | `{{PK_1}}` | {{PURPOSE_1}} |
+
+### {{SECTION_NUMBER}}.3. Business rules chính
+
+- {{RULE_1}}
+- {{RULE_2}}
+
+### {{SECTION_NUMBER}}.4. State machine (nếu có)
+
+```mermaid
+stateDiagram-v2
+    [*] --> {{STATE_1}}
+    {{STATE_1}} --> {{STATE_2}}: {{TRANSITION_1}}
+    {{STATE_2}} --> [*]
+```
+
+### {{SECTION_NUMBER}}.5. Domain events
+
+| Event | Trigger | Handler |
+|-------|---------|---------|
+| `{{EVENT_NAME}}` | {{TRIGGER_DESC}} | {{HANDLER_DESC}} |
+
+### {{SECTION_NUMBER}}.6. Cross-context dependencies
+
+- {{DEPENDENCY_1}} (qua gRPC `{{GRPC_METHOD}}`)
+
+### {{SECTION_NUMBER}}.7. External integrations
+
+- {{EXTERNAL_1}}: {{EXTERNAL_PURPOSE}}
+
+<!-- END: bounded-context-{{BC_ID}} -->

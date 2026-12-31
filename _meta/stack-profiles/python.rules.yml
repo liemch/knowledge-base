@@ -1,0 +1,16 @@
+# Path-scoped convention rules for the Python stack.
+# gen-repo-skills.py emits each entry as <repo>/.claude/rules/<name>.md with `paths:`
+# frontmatter, so the rule loads only when the agent touches a matching file — cheaper
+# and better-timed than convention prose in CLAUDE.md (which loads every session).
+# Source of truth for the canonical "how to build / layout" stays in python.md.
+rules:
+  - name: python-api
+    derive_from: endpoints   # rebind to the dirs where the scanner actually found HTTP endpoints
+    paths: ["app/api/**/*.py", "app/routers/**/*.py", "**/views.py", "**/urls.py"]
+    body: |
+      - Validate at the boundary (Pydantic schema / DRF serializer); keep business logic in `app/services/**`.
+      - Type-hint signatures; inject dependencies (FastAPI `Depends` / explicit wiring), don't reach for globals.
+  - name: python-tests
+    paths: ["tests/**/test_*.py", "**/test_*.py"]
+    body: |
+      - pytest; one behavior per test, arrange-act-assert; cover the happy path + one edge case.

@@ -1,0 +1,38 @@
+# Python bytecode cache (đẻ ra khi chạy script trong _meta/scripts, .claude/skills/*/scripts, _sync/*/scripts)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Build artifacts from `pip install -e .` / packaging (đẻ ra trong CI + local dev)
+*.egg-info/
+build/
+dist/
+
+# Virtualenvs (mỗi máy tự tạo bằng python 3.12; KHÔNG commit ~300MB site-packages).
+# Tên canonical là .venv — scan-config.yml loại trừ **/.venv/** nên hãy dùng đúng tên này.
+.venv/
+.venv*/
+venv/
+.python-version
+
+# Tool caches (đẻ ra khi chạy lint/typecheck/test cục bộ + trong CI)
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local-only Claude Code settings (mỗi máy/người tự giữ — KHÔNG commit)
+.claude/settings.local.json
+
+# Personal/private project overrides — may hold real Drive folder IDs, account
+# emails, local ports, vault refs. NEVER commit (issue #11). The shipped template
+# is CLAUDE.local.example.md; each developer copies it to CLAUDE.local.md.
+CLAUDE.local.md
+
+# Transient upload payload built by _sync/drive/outbound/scripts/prepare-uploads.py cho agent loop
+# (đẻ ra mỗi lần chạy outbound sync; state bền là sync-state.json — file đó VẪN commit)
+_sync/drive/outbound/state/prepared-uploads.json
+
+# Bản ghi run-log ĐANG MỞ giữa `gen-run-log.py start` và `end` (tạm; log bền là gen-runs.jsonl — VẪN commit)
+_meta/state/gen-run.current.json

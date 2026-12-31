@@ -1,0 +1,121 @@
+<!--
+  USE CASE TEMPLATE — Actor-driven workflow
+  Copy thành: backlog/{{REQ_ID}}-{{SLUG}}.md
+  Dùng khi feature có nhiều actor + nhiều flow (chính / phụ / lỗi).
+-->
+
+---
+id: "{{REQ_ID}}"
+title: "{{TITLE}}"
+type: "use-case"
+uc_id: "{{UC_ID}}"
+status: "{{STATUS}}"
+priority: "{{PRIORITY}}"
+target_service: "{{TARGET_SERVICE}}"
+bounded_context: "{{BOUNDED_CONTEXT}}"
+author: "{{AUTHOR}}"
+reviewers: []
+created: "{{DATE}}"
+updated: "{{DATE}}"
+sprint: "{{SPRINT}}"
+actors:
+  primary: "{{PRIMARY_ACTOR}}"
+  secondary: []
+business_rules: []
+source_docs: []
+acceptance_criteria_count: 0
+---
+
+# {{UC_ID}} ({{REQ_ID}}) — {{TITLE}}
+
+## 1. Brief description
+
+{{ONE_PARAGRAPH_DESCRIPTION}}
+
+## 2. Actors
+
+| Vai trò | Actor | Quyền |
+|---------|-------|-------|
+| Primary | {{PRIMARY_ACTOR}} | {{PRIMARY_PERMISSION}} |
+| Secondary | {{SECONDARY_ACTOR}} | {{SECONDARY_PERMISSION}} |
+| System | {{SYSTEM_ACTOR}} | (auto) |
+
+## 3. Preconditions
+
+- {{PRECONDITION_1}}
+- {{PRECONDITION_2}}
+
+## 4. Postconditions
+
+**Success:**
+- {{POSTCOND_SUCCESS}}
+
+**Failure:**
+- {{POSTCOND_FAILURE}}
+
+## 5. Trigger
+
+{{TRIGGER_EVENT}}
+
+## 6. Main flow
+
+| # | Actor | Action | System response |
+|---|-------|--------|-----------------|
+| 1 | {{ACTOR_1}} | {{ACTION_1}} | {{SYSTEM_RESPONSE_1}} |
+| 2 | {{ACTOR_2}} | {{ACTION_2}} | {{SYSTEM_RESPONSE_2}} |
+| 3 | ... | ... | ... |
+
+## 7. Alternative flows
+
+### Alt-1: {{ALT_NAME_1}}
+
+**Branch point:** sau bước {{N}} của main flow nếu {{ALT_CONDITION}}
+
+| # | Actor | Action | System response |
+|---|-------|--------|-----------------|
+| {{N}}.a | ... | ... | ... |
+
+→ Rejoin main flow ở bước {{M}} (hoặc kết thúc).
+
+## 8. Exception flows
+
+### Ex-1: {{EX_NAME_1}}
+
+**Trigger:** {{EX_TRIGGER}}
+**Handling:**
+- {{EX_HANDLING_1}}
+- {{EX_HANDLING_2}}
+
+## 9. Special requirements
+
+- Performance: {{PERF}}
+- Security: {{SEC}}
+- Audit: {{AUDIT}}
+
+## 10. Acceptance criteria
+
+### AC-001 — Main flow happy path
+
+**Given** {{GIVEN_HAPPY}}
+**When** {{WHEN_HAPPY}}
+**Then** {{THEN_HAPPY}}
+
+### AC-002 — Alternative {{ALT_NAME_1}}
+
+**Given** {{GIVEN_ALT}}
+**When** {{WHEN_ALT}}
+**Then** {{THEN_ALT}}
+
+### AC-003 — Exception {{EX_NAME_1}}
+
+**Given** {{GIVEN_EX}}
+**When** {{WHEN_EX}}
+**Then** {{THEN_EX}}
+
+## 11. Business rules
+
+- [[BR-{{BR_ID_1}}]] — {{BR_DESC_1}}
+
+## 12. Notes / Open questions
+
+- {{NOTE_1}}

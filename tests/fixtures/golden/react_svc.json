@@ -1,0 +1,26 @@
+{
+  "endpoints": [],
+  "workers": [],
+  "permissions": [],
+  "rpc_methods": [],
+  "web_routes": [
+    {
+      "path": "/",
+      "component": "HomePage",
+      "file": "src/App.tsx"
+    },
+    {
+      "path": "/orders",
+      "component": "OrdersPage",
+      "file": "src/App.tsx"
+    },
+    {
+      "path": "/products",
+      "component": "ProductsPage",
+      "file": "src/App.tsx"
+    }
+  ],
+  "state_modules": [
+    "cart"
+  ]
+}

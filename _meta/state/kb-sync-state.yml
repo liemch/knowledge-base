@@ -1,0 +1,29 @@
+# kb-sync-state.yml — Checkpoint đồng bộ CODE ↔ KNOWLEDGE BASE (LIVE baseline)
+#
+# Ghi bởi luồng /kb-generate (init/sync) SAU khi hoàn tất mỗi phase.
+# Đọc bởi _meta/scripts/kb-sync-status.py để biết "lần trước làm tới đâu" +
+# "code có đổi từ lần scan cuối không". File này ĐƯỢC commit vào git (provenance
+# + baseline để resume). Mẫu đầy đủ: kb-sync-state.example.yml.
+#
+# Đây là BASELINE khởi tạo cho engine/template repo: chưa chạy /kb-generate
+# trên một codebase thật, nên phases_done rỗng và chưa có service nào được chốt.
+# Lần chạy /kb-generate đầu tiên sẽ ghi đè file này với trạng thái thật.
+#
+# Quy ước:
+# - scanned_at_commit: git HEAD của repo nguồn TẠI LÚC scan service đó.
+# - phases_done: các phase đã hoàn tất của lần chạy hiện tại (xem PHASES trong script).
+# - status: "in-progress" khi đang chạy dở | "done" khi đã chạy hết tới audit.
+
+schema_version: "1.0.0"
+status: "in-progress"          # in-progress | done — baseline chưa sync lần nào
+updated_at: "2026-06-23T00:00:00Z"
+
+# Phase đã hoàn tất (đánh dấu dần khi chạy). Thiếu phase nào = cần resume từ đó.
+# explore → wire-config → scan-pipeline → manifest-review → docs-features → taxonomy-fill → audit
+phases_done: []
+
+# Mỗi service: commit nguồn tại lần scan gần nhất đã được "chốt". Rỗng ở baseline.
+services: {}
+
+# Kết quả audit gần nhất (Panel A) — để so verdict qua các lần. Rỗng ở baseline.
+last_audit: {}

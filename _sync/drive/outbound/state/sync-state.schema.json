@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "knowledge-base/sync-state.schema.json",
+  "title": "Drive Sync Runtime State (outbound)",
+  "description": "State tracker — agent đọc + cập nhật mỗi lần sync (KHÔNG sửa thủ công). Shared envelope (_schema_version, last_full_sync_*, per-file status fields, folder-id map) is single-sourced in knowledge-base/sync-state-base.schema.json and pulled in via allOf below; only outbound-specific fields are declared here.",
+  "type": "object",
+  "required": ["_schema_version", "files", "folders"],
+  "allOf": [
+    { "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/schemaMeta" },
+    { "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/runEnvelope" }
+  ],
+  "properties": {
+    "subfolder_id": {
+      "type": ["string", "null"],
+      "description": "Drive folder ID của knowledge-from-code subfolder"
+    },
+    "folders": {
+      "type": "object",
+      "description": "Map folder_name → drive_folder_id",
+      "additionalProperties": {
+        "allOf": [{ "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/folderRef" }],
+        "properties": {
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "description": "Map source_path → file state",
+      "additionalProperties": {
+        "allOf": [{ "$ref": "knowledge-base/sync-state-base.schema.json#/$defs/fileSyncCommon" }],
+        "required": ["drive_file_id", "content_hash", "last_synced_at"],
+        "properties": {
+          "drive_file_id": {
+            "type": "string",
+            "description": "Drive file ID (sau khi create_file lần đầu)"
+          },
+          "drive_file_name": { "type": "string" },
+          "drive_folder": { "type": "string" },
+          "content_hash": {
+            "type": "string",
+            "description": "SHA-256 của file local content lần sync cuối"
+          }
+        }
+      }
+    }
+  }
+}

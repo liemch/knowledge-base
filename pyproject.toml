@@ -1,0 +1,133 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# pyproject.toml — packaging for kb_tools + shared tool configuration.
+#
+# Packaging sections ([build-system], [project], [project.scripts], …) come from
+# the tree-sitter/packaging lane; the [tool.*] sections (pytest/ruff/mypy) come
+# from the deterministic-core test lane. They touch disjoint top-level tables.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kb-tools"
+version = "0.1.0"
+description = "Knowledge-base scanner & tooling: tree-sitter AST code scanning (C#/.NET) with a regex fallback, drift diffing, and KB benchmarking."
+readme = "kb_tools/README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+authors = [{ name = "knowledge-base maintainers" }]
+keywords = ["knowledge-base", "tree-sitter", "code-scanner", "ast", "documentation"]
+
+# ── Runtime dependencies (pinned) ──
+# tree-sitter core and the C# grammar are pinned as a COMPATIBLE PAIR: the
+# 0.21.x C# grammar compiles to ABI 14, which the 0.21–0.23 cores accept. Do not
+# bump the grammar to 0.23.x (ABI 15) without also moving the core to >=0.24.
+dependencies = [
+  "pyyaml==6.0.1",
+  "jsonschema==4.26.0",
+  "typer==0.15.1",
+  "tree-sitter>=0.21,<0.24",
+  "tree-sitter-c-sharp==0.21.3",
+]
+
+[project.optional-dependencies]
+# Additional tree-sitter grammars to wire up follow-up language migrations.
+grammars = [
+  "tree-sitter-typescript==0.21.2",
+  "tree-sitter-python==0.21.0",
+  "tree-sitter-go==0.21.0",
+]
+# Dev/CI toolchain — SINGLE SOURCE OF TRUTH for the pinned linters/typechecker
+# and test runner (issue #12). mypy was previously unpinned here, so dev boxes
+# ran whatever mypy they had (2.x) and saw errors the CI pin (1.11.2) did not —
+# the gate could go red on a CI bump. These pins are DUPLICATED in the
+# `.gitlab-ci.yml` `uv pip install` lines (lint:ruff / lint:mypy / test:pytest);
+# bump them together (CLAUDE.md rule 7).
+dev = [
+  "mypy==1.11.2",
+  "ruff==0.6.9",
+  "pytest==8.3.3",
+]
+
+[project.urls]
+Homepage = "https://git.fpt.net/knowledge-base"
+
+# ── Console-scripts (Typer entrypoints) ──
+[project.scripts]
+kb-scan = "kb_tools.cli:main_scan"
+kb-diff-manifest = "kb_tools.cli:main_diff_manifest"
+kb-benchmark = "kb_tools.cli:main_benchmark"
+kb-graph = "kb_tools.graph.cli:main"
+
+[tool.setuptools]
+packages = ["kb_tools", "kb_tools.scanners", "kb_tools.graph"]
+
+[tool.setuptools.package-data]
+kb_tools = ["README.md"]
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# -q to suppress header noise; -v for full names; --tb=short for readable diffs.
+addopts = "-q --tb=short"
+# Treat all warnings as errors except DeprecationWarning from third-party libs.
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning",
+]
+
+# ---------------------------------------------------------------------------
+# ruff  (linter + formatter)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+# Minimum Python version the scripts target.
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+# Sensible baseline: E/W (pycodestyle), F (pyflakes), I (isort).
+# We deliberately do NOT enable ANN (annotations) or D (docstrings) — the
+# existing scripts were written without them and enforcing them now would
+# generate hundreds of violations with no safety benefit.
+select = ["E", "W", "F", "I"]
+ignore = [
+    "E501",   # line-too-long — ruff format handles this; don't double-error
+    "E741",   # ambiguous variable name (l, O, I) — existing code uses these
+    "E702",   # multiple-statements-on-one-line — deterministic core uses paired
+              # `x.append(...); y.append(...)` compaction on purpose; style-only
+    "F401",   # unused-import — scripts import yaml at module level with try/except
+]
+# Do not attempt to auto-fix imports in CI — keep it advisory.
+unfixable = ["F401"]
+
+[tool.ruff.lint.isort]
+# Keep stdlib, third-party, and local imports separated by one blank line.
+known-first-party = ["conftest"]
+
+# ---------------------------------------------------------------------------
+# mypy  (type checker — BLOCKING in CI; see `lint:mypy` in .gitlab-ci.yml)
+# ---------------------------------------------------------------------------
+# Scope: the deterministic tooling under `_meta/scripts` and `_sync` is fully
+# annotated and gated. The packaged `kb_tools.*` library — the contract-rich
+# scan logic (AST node handling, dispatch table, scan assembly) — is now part of
+# the same blocking gate and checked under identical rules (issue #5).
+[tool.mypy]
+python_version = "3.12"
+files = ["_meta/scripts", "_sync", "kb_tools"]
+# Third-party deps (pyyaml, jsonschema) ship no stubs and CI installs none.
+# `ignore_missing_imports` covers not-found modules; `import-untyped` is a
+# distinct code mypy raises for INSTALLED-but-unstubbed packages (e.g. pyyaml),
+# so disable it too — otherwise the gate would fail purely on missing stubs.
+ignore_missing_imports = true
+disable_error_code = ["import-untyped"]
+# Baseline strictness: check bodies of annotated/unannotated defs and flag dead
+# ignores so the surface stays honestly typed. Not full `--strict` yet.
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_return_any = false
+no_implicit_optional = true
