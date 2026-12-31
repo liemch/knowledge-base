@@ -9,6 +9,7 @@ Each skill lives in `.claude/skills/<name>/SKILL.md`. Its YAML `name` must match
 | [`kb-which-service`](./kb-which-service/SKILL.md) | Resolve a feature / entity / endpoint to its owning service from `_meta/manifest.yml` | "which service handles X", "where do I add Y", "/kb-which-service X" |
 | [`kb-sync-drive`](./kb-sync-drive/SKILL.md) | Outbound: push knowledge → Google Drive folder for PM/BA | "sync drive", "push knowledge to Drive" |
 | [`kb-sync-knowledge`](./kb-sync-knowledge/SKILL.md) | Inbound: pull PM/BA docx/xlsx from Drive → `09-requirements/` (PR draft, never auto-merge) | "sync requirements", "import REQ from Drive" |
+| [`kb-analyze-req`](./kb-analyze-req/SKILL.md) | URD/PRD → draft REQs with quoted sources + questions for BA; impact of a revised document | "phân tích PRD", "BA vừa sửa PRD", `/kb-analyze-req` |
 | [`kb-commit`](./kb-commit/SKILL.md) | Local commit per Conventional Commits v1.0 + optional `[AI]` tag + blocker scans | "commit", "/kb-commit", "git commit", "tạo commit" |
 | [`kb-implement-from-req`](./kb-implement-from-req/SKILL.md) | Implement a feature from a `09-requirements/backlog/REQ-NNNN` file end-to-end | "implement REQ-NNNN", "/kb-implement-from-req REQ-0042" |
 | [`kb-review`](./kb-review/SKILL.md) | Read-only gate of the Hard Rules (anchors, CHANGELOG, secrets, placeholders) over the diff before `/kb-commit` | "knowledge review", "/kb-review", "check before commit" |

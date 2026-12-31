@@ -10,78 +10,28 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import re
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from kb_tools.roots import kb_root
+from kb_tools.sections import Section, matching, sections, tokens
 
 SEARCHED = ("[01][0-9]-*.md", "services/**/*.md", "docs/features/*.md", "09-requirements/**/*.md",
             "10-adr/*.md", "runbooks/*.md", "playbooks/*.md")
 SUBSECTIONS_ABOVE = 1500  # tokens: a larger section also lists its sub-headings
-HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*#*\s*$")
-FENCE = re.compile(r"\s*(```|~~~)")
-
-
-@dataclass
-class Section:
-    level: int
-    title: str
-    start: int  # 0-based index of the heading line
-    end: int  # exclusive; includes sub-sections
-
-
-def tokens(text: str) -> int:
-    """Same estimate as doc-size.py."""
-    return len(text) // 3
-
-
-def sections(lines: "list[str]") -> "list[Section]":
-    found: "list[Section]" = []
-    fence = ""
-    for i, line in enumerate(lines):
-        if mark := FENCE.match(line):
-            if not fence:
-                fence = mark[1]
-            elif mark[1] == fence:
-                fence = ""
-        elif not fence and (head := HEADING.match(line)):
-            level = len(head[1])
-            for open_section in found:
-                if open_section.end == -1 and open_section.level >= level:
-                    open_section.end = i
-            found.append(Section(level, head[2], i, -1))
-    for section in found:
-        if section.end == -1:
-            section.end = len(lines)
-    return found
 
 
 def outline(lines: "list[str]") -> str:
     out = []
-    parent_large = False
+    listed: "list[Section]" = []  # sections large enough to show their children
     for s in sections(lines):
         cost = tokens("\n".join(lines[s.start:s.end]))
-        if s.level == 1:
-            out.append(f"# {s.title}  (~{cost} tokens)")
-        elif s.level == 2:
-            parent_large = cost > SUBSECTIONS_ABOVE
-            out.append(f"  {s.title}  ~{cost}  L{s.start + 1}")
-        elif s.level == 3 and parent_large:
-            out.append(f"    {s.title}  ~{cost}  L{s.start + 1}")
+        if s.level <= 2 or any(p.start < s.start < p.end and p.level == s.level - 1 for p in listed):
+            out.append(f"{'  ' * (s.level - 1)}{s.title}  ~{cost}  L{s.start + 1}")
+            if cost > SUBSECTIONS_ABOVE:
+                listed.append(s)
     return "\n".join(out)
-
-
-def get(lines: "list[str]", words: str) -> "list[Section]":
-    """Sections whose heading contains ``words``; a match inside another match is dropped."""
-    wanted = words.casefold()
-    hits: "list[Section]" = []
-    for s in sections(lines):
-        if s.level > 1 and wanted in s.title.casefold() and not any(h.start < s.start < h.end for h in hits):
-            hits.append(s)
-    return hits
 
 
 def find(root: Path, words: "list[str]") -> "list[str]":
@@ -136,7 +86,7 @@ def main(argv: "list[str] | None" = None) -> int:
     if args.cmd == "outline":
         print(outline(lines))
         return 0
-    matched = get(lines, " ".join(args.heading))
+    matched = matching(lines, " ".join(args.heading))
     if not matched:
         sys.stderr.write(f"no heading matches — available:\n{outline(lines)}\n")
         return 1

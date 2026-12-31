@@ -106,6 +106,7 @@ Full descriptions: `.claude/skills/README.md` and `agents/README.md`.
 | Score the whole KB | `/kb-audit` (content judge: `agents/kb-benchmark-judge.md`) |
 | Move to the latest template | `/kb-upgrade` |
 | Exchange docs with PM/BA on Drive | `/kb-sync-drive` (out), `/kb-sync-knowledge` (in) |
+| Turn a URD/PRD into REQs, or see what a revised one changes | `/kb-analyze-req` |
 | Write an ADR / a runbook | `agents/kb-adr-author.md` / `agents/kb-runbook-author.md` |
 | Audit doc drift / requirement coverage | `agents/kb-auditor.md` / `agents/kb-traceability-auditor.md` |
 | Scaffold a KB for another project | `agents/kb-init.md` |

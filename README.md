@@ -268,6 +268,7 @@ Two commands, a cited answer — versus opening the manifest and grepping featur
 |------|-----------------|
 | `./_meta/scripts/manifest-query.py find <từ>` / `get <id>` | Mục nào trong manifest? (thay cho đọc cả file) |
 | `./_meta/scripts/doc-read.py outline/get <doc>` · `find <từ>` | Mục nào của doc? (thay cho đọc cả file) |
+| `./_meta/scripts/req-check.py check` · `diff <cũ> <mới>` | REQ còn khớp URD/PRD không? BA sửa tài liệu thì ảnh hưởng REQ nào? |
 | `./_meta/scripts/citations.py check [doc]` | Trích dẫn `file:line` nào còn đúng, lệch dòng, đã sửa, mất file? |
 | `./_meta/scripts/citations.py stamp <doc>…` | Đưa `Source Commit` của doc đã xem lại về commit vừa sync |
 | `./_meta/scripts/citations.py impact` | Lần sync này cần mở doc nào? File nào đổi mà chưa doc nào nhắc? |

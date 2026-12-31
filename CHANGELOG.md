@@ -9,6 +9,8 @@
 ## [Unreleased]
 
 ### Added
+- `/kb-analyze-req` + `req-check.py`: tách URD/PRD thành REQ nháp có trích nguồn; BA sửa tài liệu thì biết REQ nào bị ảnh hưởng. `09-requirements/sources/` giữ tài liệu gốc.
+- `docx-to-md.py`: đọc file Word khi máy không có pandoc. `doc-read.py` nhận cả heading kiểu Google Docs.
 - `doc-read.py`: đọc đúng một mục của doc (`outline`, `get`, `find`) thay vì cả file.
 - `doctor.sh`: kiểm tra máy đã đủ điều kiện chạy KB chưa (Python, thư viện, hook có chặn thật không, symlink).
 - `citations.py` kiểm cả file cấu hình (`.yml`, `.json`); lệnh `stamp`; `services/README.md` tự điền bảng service; `sync-map` mẫu có file CI.

@@ -19,7 +19,7 @@
 ./_sync/drive/inbound/scripts/validate-inbound-config.sh
 
 # 1.2. Verify dependencies
-which pandoc || echo "ERROR: cần brew install pandoc"
+which pandoc || echo "WARN: không có pandoc — vẫn đọc được docx, chỉ không tách ảnh"
 python3 -c "import openpyxl, yaml" || echo "ERROR: pip3 install openpyxl pyyaml"
 
 # 1.3. Đọc state

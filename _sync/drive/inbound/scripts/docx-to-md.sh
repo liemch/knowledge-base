@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Convert .docx → markdown qua pandoc.
+# Convert .docx → markdown qua pandoc; không có pandoc thì dùng docx-to-md.py (không tách ảnh).
 #
 # Usage:
 #   docx-to-md.sh <input.docx> <output.md>
 #
-# Yêu cầu: brew install pandoc
+# pandoc (tùy chọn, để tách ảnh): brew install pandoc
 set -euo pipefail
 
 INPUT="${1:?Cần input .docx path}"
@@ -16,8 +16,7 @@ if [ ! -f "$INPUT" ]; then
 fi
 
 if ! command -v pandoc >/dev/null 2>&1; then
-  echo "ERROR: pandoc chưa cài. brew install pandoc" >&2
-  exit 1
+  exec python3 "$(dirname "$0")/docx-to-md.py" "$INPUT" "$OUTPUT"
 fi
 
 # Media (image) extract vào folder cạnh output

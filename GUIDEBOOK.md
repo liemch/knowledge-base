@@ -196,6 +196,9 @@ từng bậc**, audit 2 lớp gác cổng before/after + tự rollback. Xem mụ
 ### Nhóm F — Sync với PM/BA qua Drive
 
 **`/kb-sync-drive`** (outbound: KB → Drive `knowledge-from-code/`, cho PM/BA đọc).
+**`/kb-analyze-req`** — tách URD/PRD thành REQ nháp có trích nguồn và câu hỏi cho BA; khi BA sửa tài liệu,
+chỉ ra REQ bị ảnh hưởng.
+
 **`/kb-sync-knowledge`** (inbound: Drive `requirements-from-ba/` → `09-requirements/`, tạo PR draft).
 > Một cặp ngược chiều. Cả hai một chiều, không auto-merge.
 
@@ -431,6 +434,7 @@ docs (00-14/services/manifest)** trước khi archive → giữ 2-4 tuần.
 | Nâng/migrate KB theo kịp `main` mới | `/kb-upgrade` (tự detect MIGRATE vs UPGRADE) |
 | Đẩy docs cho PM/BA đọc | `/kb-sync-drive` |
 | Lấy REQ PM/BA viết về | `/kb-sync-knowledge` |
+| Tách PRD thành REQ, hoặc xem bản PRD mới ảnh hưởng REQ nào | `/kb-analyze-req` |
 
 > Khi chưa chắc: cứ chạy `kb-sync-status.py` (hoặc `/kb-generate` Bước S) — nó cho biết
 > KB đang ở trạng thái nào và nên làm gì tiếp.

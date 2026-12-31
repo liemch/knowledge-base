@@ -19,6 +19,7 @@ description: Inbound sync — fetch docx/xlsx files PM/BA write in Drive {{DRIVE
 
 ❌ **KHÔNG dùng skill này khi:**
 - Push knowledge lên Drive cho PM đọc → `kb-sync-drive` (outbound).
+- URD/PRD lớn chứa nhiều yêu cầu → `/kb-analyze-req`.
 - File không match pattern `REQ-NNNN-*.docx` hoặc `BR-NNN-*.docx` → bỏ qua.
 - File trong subfolder `02-archived/` hoặc `99-drafts/` → skip per config.
 
@@ -36,7 +37,7 @@ dừng trước khi gọi Drive nếu connector không có cơ chế giới hạ
 ## Dependencies cần verify trước
 
 ```bash
-which pandoc || echo "ERROR: brew install pandoc"
+which pandoc || echo "WARN: không có pandoc — vẫn đọc được docx, chỉ không tách ảnh"
 python3 -c "import openpyxl, yaml" || echo "ERROR: pip3 install openpyxl pyyaml"
 ```
 

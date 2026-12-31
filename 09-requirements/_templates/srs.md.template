@@ -2,7 +2,7 @@
   SRS TEMPLATE — Software Requirement Specification (feature-level)
   Copy thành: backlog/{{REQ_ID}}-{{SLUG}}.md
   Fill mọi placeholder {{...}}. Field optional: viết null hoặc bỏ trống.
-  Validator: _meta/scripts/validate-requirements.sh (Phase R2)
+  Validator: _meta/scripts/req-check.py check {{REQ_ID}}
 -->
 
 ---
@@ -27,6 +27,9 @@ business_rules:               # BR-xxx tham chiếu
   - null
 source_docs:                  # link Drive docx/xlsx gốc (nếu sync từ inbound)
   - null
+source_ref:                   # mục trong URD/PRD mà AC trích dẫn; viết tay thì để null
+  file: null                  # 09-requirements/sources/<slug>.md
+  section: null               # chép đủ tiêu đề mục
 acceptance_criteria_count: 0  # auto-validated từ section "Acceptance Criteria"
 ---
 

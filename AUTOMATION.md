@@ -113,7 +113,7 @@ flowchart TB
     E -->|no| F[Skip]
     E -->|yes| G[download_file_content]
     G --> H{File type?}
-    H -->|.docx| I[pandoc → markdown]
+    H -->|.docx| I[docx-to-md.sh → markdown]
     H -->|.xlsx| J[openpyxl → markdown]
     I --> K[extract-frontmatter: detect template + populate YAML]
     J --> K
@@ -133,6 +133,12 @@ flowchart TB
 - KHÔNG dùng `list_recent_files`, `search_files` thiếu `parentId` (vi phạm CLAUDE.local.md Drive scope guard).
 - KHÔNG auto-merge PR — luôn human review.
 - Conflict scenario C/E → bắt buộc human merge thủ công, không tự ý overwrite.
+
+### 3.1. Tách URD/PRD thành REQ
+
+`/kb-analyze-req`: tài liệu gốc nằm ở `09-requirements/sources/<slug>.md`, mỗi AC trích nguyên văn mục nguồn.
+Khi BA sửa tài liệu, chạy `req-check.py diff <cũ> <mới>` trước khi ghi đè; `req-check.py check` báo AC nào
+không còn khớp nguồn.
 
 ## 3.5. Workflow cho Flow 5 — Agent implement feature từ REQ
 

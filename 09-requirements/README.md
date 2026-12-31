@@ -39,6 +39,7 @@
 │   ├── use-case.md.template           (UC, actor + main + alternative flow)
 │   ├── acceptance-criteria.md.template (AC standalone — if split from user story)
 │   └── business-rule.md.template      (BR standalone, cross-feature)
+├── sources/                           (URD/PRD as received — quoted by REQs, not a spec to code from)
 ├── backlog/                           (REQ-xxxx.md — 1 file = 1 requirement)
 │   └── README.md                      (convention REQ-ID, lifecycle, status)
 ├── business-rules/                    (BR-xxx.md — rule shared across features)
@@ -121,6 +122,9 @@ Reverse trace: run `_meta/scripts/build-traceability.py` (when available) to gen
 1. Draft on Drive as in Path A.
 2. After review, dev/BA edits the synced `.md` for accuracy.
 3. Mark the Drive doc `[SYNCED]` to avoid parallel edits.
+
+**Path D — From a large URD/PRD:** run `/kb-analyze-req`. It splits one function group at a time into draft
+REQs that quote the document, and lists the questions BA must answer.
 
 ### 6.2 Update an approved requirement
 

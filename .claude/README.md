@@ -37,6 +37,7 @@
     ├── kb-review/SKILL.md    (gate Hard Rules + PR Sync Gate over diff before /kb-commit — /kb-review)
     ├── kb-sync-drive/SKILL.md          (push knowledge → Drive for PM/BA — see _sync/drive/outbound/RUNBOOK.md)
     ├── kb-sync-knowledge/SKILL.md      (pull Drive docx/xlsx → 09-requirements/ — see _sync/drive/inbound/RUNBOOK.md)
+    ├── kb-analyze-req/SKILL.md         (URD/PRD → REQ nháp có trích nguồn; tác động khi BA sửa — /kb-analyze-req)
     └── kb-which-service/SKILL.md       (route a question to the owning service via manifest — /kb-which-service)
 ```
 
