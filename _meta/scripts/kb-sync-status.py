@@ -80,9 +80,9 @@ def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, timeout=120)
 
 
-def git_head(repo_dir: Path) -> str:
+def git_head(repo_dir: Path, ref: str = "HEAD") -> str:
     try:
-        out = run(["git", "-C", str(repo_dir), "rev-parse", "HEAD"])
+        out = run(["git", "-C", str(repo_dir), "rev-parse", ref])
     except (OSError, subprocess.SubprocessError):
         return ""
     return out.stdout.strip() if out.returncode == 0 else ""
@@ -136,7 +136,8 @@ def compute(run_drift: bool = True) -> dict:
     svc_rows = []
     for sid, scfg in cfg_services.items():
         svc_root = code_root / scfg.get("path", "")
-        live = git_head(svc_root)
+        ref = scfg.get("ref") or cfg.get("scan_ref") or "HEAD"
+        live = git_head(svc_root, ref)
         snap_commit = (snap_services.get(sid, {}) or {}).get("source_commit", "")
         ckpt_commit = (state_services.get(sid, {}) or {}).get("scanned_at_commit", "")
 

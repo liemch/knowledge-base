@@ -97,3 +97,34 @@ detectors:
     worker_markers: ["celery.task", "@app.task", "schedule.every"]
   typescript-react:
     state_pattern: 'createSlice\(\{\s*name:\s*[\'"]([^\'"]+)[\'"]'
+
+# ──────────────────────────────────────────────────────────────────
+# Optional: scan a git ref instead of the working tree (working copy untouched).
+# Top-level `scan_ref: origin/dev`, or `ref:` on one service.
+#
+# Optional: per-service `extract:` for things the generic detectors cannot see.
+# Every block is optional; adapt the regexes to your codebase.
+#
+#   - id: api-service
+#     path: my-service-api
+#     language: dotnet
+#     ref: origin/dev
+#     extract:
+#       permissions:                       # groups: action (optional), codes
+#         attribute_regex: '\bRequirePermission\(\s*Actions\.(?P<action>\w+)\s*,\s*(?P<codes>[^)]*)\)'
+#         constant_files: [FunctionCodes.cs]
+#         format: '{code}:{action}'
+#       jobs:                              # groups: name, cron, handler (optional)
+#         - regex: 'AddOrUpdate<(?P<handler>\w+)>\(\s*"(?P<name>[\w-]+)"[^;]*?"(?P<cron>[\d*/, -]+)"'
+#       tables:                            # EF Core: [Table] / ToTable / DbSet name
+#         context_glob: 'Infrastructure/*/*DbContext.cs'
+#         constant_files: [AppConstants.cs]
+#       topics:                            # group: key
+#         - '\bTopics\[\s*"(?P<key>\w+)"'
+#   - id: web
+#     path: my-web
+#     language: typescript-react
+#     extract:
+#       web_routes:                        # react-router object syntax
+#         glob: 'src/app/router/**/*.ts*'
+#         wrappers: [ProtectedRoute]

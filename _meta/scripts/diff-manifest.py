@@ -161,6 +161,10 @@ def diff(manifest: dict, scan: dict) -> dict:
     mep, sep = manifest_endpoints(manifest), scan_endpoints(scan)
     mpe, spe = manifest_permissions(manifest), scan_permissions(scan)
     mgr, sgr = manifest_grpc(manifest), scan_grpc(scan)
+    # A manifest that declares no permission at all does not track them: the
+    # scanned keys are information, not drift.
+    if not mpe:
+        spe = set()
 
     return {
         "endpoints": {

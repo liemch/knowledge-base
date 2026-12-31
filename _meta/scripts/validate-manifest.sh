@@ -258,7 +258,7 @@ for sid, svc in services.items():
     svc_root = code_root / svc.get("path", "")
     try:
         out = subprocess.run(
-            ["git", "-C", str(svc_root), "rev-parse", "HEAD"],
+            ["git", "-C", str(svc_root), "rev-parse", svc.get("ref") or "HEAD"],
             capture_output=True, text=True, timeout=10,
         )
     except (OSError, subprocess.SubprocessError):

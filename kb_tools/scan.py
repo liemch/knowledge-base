@@ -17,10 +17,11 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("PyYAML required: pip install pyyaml\n")
     raise
 
-from .fsutil import git_head
+from .fsutil import checkout_ref, git_head
 from .inventory import ServiceInventory, inv_to_dict
 from .roots import kb_root
 from .scanners import DETECTORS
+from .scanners.extract import apply_extract
 
 # Stable, greppable marker for the "configured-but-empty" silent-miss warning.
 # The drift report (``diff-manifest.py``) and the tests key off this token,
@@ -115,8 +116,25 @@ def scan_all(only_service: str | None = None, root: Path | None = None) -> dict:
             sys.stderr.write(f"⚠ service path missing: {svc_root} — skipping\n")
             continue
         tuning = detector_tuning.get(lang, {})
-        inv = DETECTORS[lang](svc, svc_root, ignore, tuning)
-        inv.source_commit = git_head(svc_root)
+        ref = svc.get("ref") or cfg.get("scan_ref")
+
+        def scan_tree(tree: Path) -> ServiceInventory:
+            found = DETECTORS[lang](svc, tree, ignore, tuning)
+            if svc.get("extract"):
+                apply_extract(found, tree, ignore, svc["extract"])
+            return found
+
+        if ref:
+            try:
+                with checkout_ref(svc_root, ref) as (tree, rev):
+                    inv = scan_tree(tree)
+            except ValueError as exc:
+                sys.stderr.write(f"⚠ {exc} — skipping service '{svc['id']}'\n")
+                continue
+            inv.source_commit, inv.ref = rev, ref
+        else:
+            inv = scan_tree(svc_root)
+            inv.source_commit = git_head(svc_root)
         # Configured-but-empty detection (issue #6): the service is declared in
         # scan-config (we are iterating cfg["services"]), yet the detector found
         # no primary artifacts. Flag a possible SILENT MISS. This is appended

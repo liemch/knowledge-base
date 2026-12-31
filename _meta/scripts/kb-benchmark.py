@@ -371,7 +371,7 @@ def check_source_freshness(spec: dict, min_sample: int) -> dict:
         if not sc or sc == "unknown":
             continue
         svc_root = code_root / svc.get("path", "")
-        proc = run(["git", "-C", str(svc_root), "rev-parse", "HEAD"])
+        proc = run(["git", "-C", str(svc_root), "rev-parse", svc.get("ref") or "HEAD"])
         if proc.returncode != 0 or not proc.stdout.strip():
             continue
         checked += 1
@@ -383,7 +383,7 @@ def check_source_freshness(spec: dict, min_sample: int) -> dict:
                          "không phải git) → N/A.")
     score = 10.0 * matched / checked
     insufficient = checked < min_sample
-    reason = f"snapshot source_commit khớp HEAD {matched}/{checked} service."
+    reason = f"snapshot source_commit khớp HEAD/ref {matched}/{checked} service."
     if matched < checked:
         reason += " Snapshot cũ — re-run scan-code.py."
     if insufficient:

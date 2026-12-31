@@ -66,11 +66,15 @@ class ServiceInventory:
     web_routes: list[WebRoute] = field(default_factory=list)
     state_modules: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # Filled only by scan-config ``extract:`` / ``ref``; omitted from JSON when empty.
+    tables: list[dict] = field(default_factory=list)
+    topics: list[dict] = field(default_factory=list)
+    ref: str = ""
 
 
 def inv_to_dict(inv: ServiceInventory) -> dict:
     """Serialize a :class:`ServiceInventory` to the canonical JSON dict shape."""
-    return {
+    out = {
         "id": inv.id,
         "language": inv.language,
         "path": inv.path,
@@ -83,3 +87,7 @@ def inv_to_dict(inv: ServiceInventory) -> dict:
         "state_modules": inv.state_modules,
         "notes": inv.notes,
     }
+    for key in ("tables", "topics", "ref"):
+        if getattr(inv, key):
+            out[key] = getattr(inv, key)
+    return out

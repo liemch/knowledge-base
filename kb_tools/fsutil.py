@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import fnmatch
 import subprocess
+import tarfile
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Iterator
 
 
 def read_text(p: Path) -> str:
@@ -18,7 +21,29 @@ def read_text(p: Path) -> str:
         return ""
 
 
-def git_head(repo_dir: Path) -> str:
+@contextmanager
+def checkout_ref(repo_dir: Path, ref: str) -> "Iterator[tuple[Path, str]]":
+    """Export ``ref`` of the repo to a temp dir; yield (dir, commit sha).
+
+    The repo's working tree and branches are not touched. Raises ``ValueError``
+    when ``ref`` does not resolve, so a typo never scans the wrong code.
+    """
+    rev = git_head(repo_dir, ref)
+    if rev == "unknown":
+        raise ValueError(f"ref '{ref}' not found in {repo_dir}")
+    with tempfile.TemporaryDirectory(prefix="kb-scan-") as tmp:
+        archive = Path(tmp) / "src.tar"
+        subprocess.run(
+            ["git", "-C", str(repo_dir), "archive", "-o", str(archive), rev],
+            check=True, capture_output=True, timeout=600,
+        )
+        target = Path(tmp) / "src"
+        with tarfile.open(archive) as tar:
+            tar.extractall(target, filter="data")
+        yield target, rev
+
+
+def git_head(repo_dir: Path, ref: str = "HEAD") -> str:
     """Return the HEAD commit SHA of the git repo containing ``repo_dir``.
 
     Returns ``"unknown"`` when ``repo_dir`` is not a git working tree (or git is
@@ -26,7 +51,7 @@ def git_head(repo_dir: Path) -> str:
     """
     try:
         out = subprocess.run(
-            ["git", "-C", str(repo_dir), "rev-parse", "HEAD"],
+            ["git", "-C", str(repo_dir), "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
             capture_output=True,
             text=True,
             timeout=10,
