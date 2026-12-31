@@ -58,6 +58,9 @@ class Repo:
         if changed is None:
             raise ValueError(f"{sid}: cannot diff {baseline[:12]}..{current[:12]}")
         self.changed = set(changed.splitlines())
+        # New or moved since the baseline: there are no old line numbers to translate.
+        before = set((_git(path, "ls-tree", "-r", "--name-only", baseline) or "").splitlines())
+        self.added = self.changed - before
         self._lengths: dict[str, int] = {}
         self._hunks: dict[str, list[tuple[int, int, int, int]]] = {}
 
@@ -136,6 +139,9 @@ def status_of(repos: "list[Repo]", cited: str, first: "int | None", last: "int |
     end = last or first
     results = []
     for repo, path in found:
+        if path in repo.added:
+            results.append(("changed" if end <= repo.length(path) else "out-of-range", path))
+            continue
         if path in repo.changed:
             offset = shift(repo.hunks(path), first, end)
             if offset is None:

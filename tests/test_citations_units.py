@@ -86,6 +86,12 @@ def test_the_kbs_own_scripts_are_not_source_citations(kb):
     assert "docs/features/other.md" not in cite.impact(kb, repos)["docs"]
 
 
+def test_a_new_or_moved_file_is_never_shifted(kb):
+    (kb / "docs/features/other.md").write_text("`Extra.cs:4` `Extra.cs:99`", encoding="utf-8")
+    problems = cite.check(kb, cite.load_repos(kb))["docs/features/other.md"]["problems"]
+    assert [p["status"] for p in problems] == ["changed", "out-of-range"]
+
+
 def test_impact_lists_only_affected_docs_and_uncited_changes(kb):
     result = cite.impact(kb, cite.load_repos(kb))
     assert list(result["docs"]) == ["docs/features/pay.md"]
