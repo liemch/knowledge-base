@@ -99,6 +99,10 @@ Cập nhật trong **`knowledge-base/`** (không phải repo source):
    (10 tiêu chí) hoặc cập nhật section bị đổi (API contract/flow/rule/edge-case). Mục business
    không suy từ code → `> TODO (cần Core/BA)`, không bịa. Thêm metadata header (`Source Commit`
    = `git rev-parse HEAD` repo nguồn).
+> **Gọn theo tầng:** mỗi task chỉ cập nhật doc chi tiết (`services/`, `docs/features/`, doc 00-14 liên quan).
+> Catalog do script sinh (`12-api-catalog.md`, `services/generated/`) làm mới khi sync, không sửa tay theo từng MR.
+> Kiểm còn thiếu gì: `./_meta/scripts/sync-gate.py <base> --repo ../<repo>` (luật ở `_meta/config/sync-map.yml`).
+
 2. Tra mục có sẵn bằng `./_meta/scripts/manifest-query.py find <từ khoá>` / `get <id>`. Thêm mục mới bằng `./_meta/scripts/manifest-patch.py append` (xem `AUTOMATION.md` §5.4) thay vì đọc cả `manifest.yml`.
    **Manifest** `_meta/manifest.yml#features`: thêm/cập nhật feature (id, bounded_context,
    owner_service, endpoints, permissions). Có REQ → `requirement_ids`. **Hỏi user duyệt trước

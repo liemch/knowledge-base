@@ -7,6 +7,14 @@ description: Gate the knowledge base's Hard Rules (CLAUDE.md §6) AND the PR Syn
 
 > Read-only pre-commit gate. Inspects the **current diff** (staged + unstaged) against the Hard Rules in `CLAUDE.md §6` and the CHANGELOG convention. Reports a pass/fail checklist; fixes nothing automatically. Run it **before** `/kb-commit`.
 
+## Cổng lệch code ↔ KB (khi diff đi kèm thay đổi source)
+
+Có `_meta/config/sync-map.yml` thì chạy và đưa từng dòng `⚠` vào checklist:
+
+```bash
+./_meta/scripts/sync-gate.py <base-ref> --repo ../<repo>
+```
+
 ## When to use
 
 Yes:

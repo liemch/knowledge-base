@@ -1,0 +1,18 @@
+# Copy to sync-map.yml and adapt to your source layout.
+# When a changed source file matches `source`, at least one of `docs` must change too.
+# List the detail docs only: script-generated catalogs are refreshed by the sync run, not per MR.
+ignore:
+  - "**/*Tests.*"
+  - "**/*.test.*"
+  - "**/*.spec.*"
+rules:
+  - source: "**/*Controller*.*"
+    docs: ["services/*.md", "docs/features/*.md"]
+  - source: "**/Migrations/**"
+    docs: ["13-data-dictionary.md"]
+  - source: "**/*DbContext*.*"
+    docs: ["13-data-dictionary.md", "services/*.md"]
+  - source: "**/*Permission*.*"
+    docs: ["07-security-permissions.md", "docs/features/*.md"]
+  - source: "**/*Worker*.*"
+    docs: ["services/*.md", "docs/features/*.md"]

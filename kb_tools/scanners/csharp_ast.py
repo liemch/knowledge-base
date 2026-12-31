@@ -288,7 +288,7 @@ def scan_dotnet_ast(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) 
         # Permissions: dotted string-literal constants in permission files.
         # Kept textual on purpose — see module docstring.
         if "PermissionDefinitionProvider" in text or "_Permissions" in cs.name or "Permissions.cs" in cs.name:
-            inv.permissions.extend(perm_re.findall(text))
+            inv.permissions.extend(perm_re.findall(_rx.strip_comments(text)))
             # Composed constants (Base + ".Action") the literal regex can't see.
             inv.permissions.extend(_rx.resolve_permission_constants(text))
 

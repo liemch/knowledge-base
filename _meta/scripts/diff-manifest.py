@@ -126,6 +126,38 @@ def scan_grpc(scan: dict) -> set[str]:
     return out
 
 
+def _claimed(manifest: dict, key: str, services: "set[str]") -> "set[tuple[str, str]]":
+    """(owner, item) per feature. The owner is "" (matches any service) unless it
+    names a scanned service — a KB may use module names as owners."""
+    out: set[tuple[str, str]] = set()
+    for feat in manifest.get("features", []):
+        owner = feat.get("owner_service")
+        owner = owner if owner in services else ""
+        for item in feat.get(key) or []:
+            out.add((owner, item.strip()))
+    return out
+
+
+def diff_scoped(claimed: "set[tuple[str, str]]", scanned: "set[tuple[str, str]]") -> "dict[str, list[str]]":
+    """Compare per service, so a route documented for one does not hide another's."""
+    names = [item for _, item in scanned]
+    shared = {item for item in names if names.count(item) > 1}
+
+    def label(owner: str, item: str) -> str:
+        return f"{item}  [{owner}]" if owner and item in shared else item
+
+    matched = {(s, i) for s, i in scanned if (s, i) in claimed or ("", i) in claimed}
+    stale = {
+        (o, i) for o, i in claimed
+        if not ((o, i) in scanned if o else any(i == x for _, x in scanned))
+    }
+    return {
+        "in_code_not_in_manifest": sorted(label(*p) for p in scanned - matched),
+        "in_manifest_not_in_code": sorted(label(*p) for p in stale),
+        "matches": sorted({label(*p) for p in matched}),
+    }
+
+
 def possible_miss_services(scan: dict) -> list[str]:
     """Services that HAVE scan-config but produced ZERO artifacts (issue #6).
 
@@ -158,25 +190,22 @@ def possible_miss_services(scan: dict) -> list[str]:
 
 
 def diff(manifest: dict, scan: dict) -> dict:
-    mep, sep = manifest_endpoints(manifest), scan_endpoints(scan)
-    mpe, spe = manifest_permissions(manifest), scan_permissions(scan)
-    mgr, sgr = manifest_grpc(manifest), scan_grpc(scan)
+    services = set(scan.get("services", {}))
+    scanned_ep = {
+        (sid, f"{e['method']} {e['path']}".strip())
+        for sid, s in scan.get("services", {}).items() for e in s.get("endpoints") or []
+    }
+    scanned_perm = {(sid, p) for sid, s in scan.get("services", {}).items() for p in s.get("permissions") or []}
+    claimed_perm = _claimed(manifest, "permissions", services)
     # A manifest that declares no permission at all does not track them: the
     # scanned keys are information, not drift.
-    if not mpe:
-        spe = set()
+    if not claimed_perm:
+        scanned_perm = set()
+    mgr, sgr = manifest_grpc(manifest), scan_grpc(scan)
 
     return {
-        "endpoints": {
-            "in_code_not_in_manifest": sorted(sep - mep),
-            "in_manifest_not_in_code": sorted(mep - sep),
-            "matches": sorted(sep & mep),
-        },
-        "permissions": {
-            "in_code_not_in_manifest": sorted(spe - mpe),
-            "in_manifest_not_in_code": sorted(mpe - spe),
-            "matches": sorted(spe & mpe),
-        },
+        "endpoints": diff_scoped(_claimed(manifest, "endpoints", services), scanned_ep),
+        "permissions": diff_scoped(claimed_perm, scanned_perm),
         "grpc": {
             "in_code_not_in_manifest": sorted(sgr - mgr),
             "in_manifest_not_in_code": sorted(mgr - sgr),

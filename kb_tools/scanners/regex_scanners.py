@@ -89,6 +89,16 @@ def _resolve_const_rhs(rhs: str, symbols: "dict[str, str]", referenced: "set[str
     return "".join(parts)
 
 
+# Strings are matched first so that "http://..." is not read as a comment.
+_CS_TOKEN_RE = re.compile(
+    r"""@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'|//[^\n]*|/\*.*?\*/""", re.DOTALL
+)
+
+
+def strip_comments(text: str) -> str:
+    return _CS_TOKEN_RE.sub(lambda m: "" if m.group(0).startswith(("//", "/*")) else m.group(0), text)
+
+
 def resolve_permission_constants(text: str) -> "list[str]":
     """Resolve composed C# permission constants in *text* to their leaf keys.
 
@@ -207,7 +217,7 @@ def scan_dotnet(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> S
                 ))
 
         if "PermissionDefinitionProvider" in text or "_Permissions" in cs.name or "Permissions.cs" in cs.name:
-            inv.permissions.extend(perm_re.findall(text))
+            inv.permissions.extend(perm_re.findall(strip_comments(text)))
             # Composed constants (Base + ".Action") the literal regex can't see.
             inv.permissions.extend(resolve_permission_constants(text))
 
