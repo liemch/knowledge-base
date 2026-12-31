@@ -1,0 +1,5 @@
+name = "kb-scan"
+description = "Scans source code and updates the KB with verified system details."
+developer_instructions = """
+From the KB root, read and follow AGENTS.md and agents/kb-scan.md. Keep all writes inside the KB and preserve the workflow's confirmation steps.
+"""

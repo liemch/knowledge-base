@@ -7,7 +7,14 @@ metadata:
   generated-by: gen-repo-skills.py
 ---
 
-# /{{SKILL_NAME}} — {{REPO_ID}} ({{STACK_DISPLAY}})
+# {{SKILL_NAME}} for {{REPO_ID}} ({{STACK_DISPLAY}})
+
+Use `${{SKILL_NAME}}` in Codex or `/{{SKILL_NAME}}` in Claude Code.
+In Codex, read the matching `paths` rules under `./.claude/rules/` before editing.
+If the flow calls for `kb-explore` and the role is unavailable, follow
+`{{KBDIR}}/agents/kb-explore.md` yourself in read-only mode. Look up KB documents under
+`{{KBDIR}}` and inspect code and Git history in this repo.
+For KB commands in Codex, open `{{KBDIR}}` and use `$` in place of `/`, for example `$kb-review`.
 
 > **Generated, thin wrapper — do not put logic here.** Run with cwd = this repo (so you edit source
 > directly). The canonical, stack-agnostic flow lives in the KB; this file only binds it to this repo

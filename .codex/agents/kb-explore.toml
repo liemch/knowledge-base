@@ -1,0 +1,6 @@
+name = "kb-explore"
+description = "Finds code symbols, traces call chains, and assesses change impact."
+sandbox_mode = "read-only"
+developer_instructions = """
+From the KB root, read and follow AGENTS.md and agents/kb-explore.md.
+"""

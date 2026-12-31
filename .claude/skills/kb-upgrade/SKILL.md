@@ -60,7 +60,8 @@ giới chỉ là **bản đồ rủi ro** để biết phần nào áp thẳng, 
 - **ENGINE** (upstream sở hữu, rủi ro thấp → **apply thẳng**): `_meta/scripts/*`,
   `_meta/manifest.schema.json`, `_meta/benchmark/kb-expectations.yml`, `_meta/kb-capability-map.yml`,
   `_meta/*.example.yml`, `.claude/skills/*/SKILL.md`, `.claude/agents/*`, `agents/*`,
-  `.claude/hooks/*`, `_templates/**`, `playbooks/*`, `docs/benchmark.md`,
+  `.claude/hooks/*`, `.agents/skills`, `.codex/agents/kb-*.toml`,
+  `_templates/**`, `playbooks/*`, `docs/benchmark.md`,
   `scripts/init-knowledge.sh`, `_sync/drive/outbound/scripts/*`.
 - **DATA** (team sở hữu, rủi ro cao → Opus ĐƯỢC sửa nhưng **cẩn trọng + nêu rõ trong
   plan**): `_meta/manifest.yml`, `_meta/config/scan-config.yml`, `_meta/state/kb-sync-state.yml`,

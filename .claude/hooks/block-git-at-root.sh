@@ -29,30 +29,30 @@ fi
 # Read JSON input from stdin.
 INPUT=$(cat || echo '{}')
 
-# Parse command + cwd via python (jq optional).
-parse_input() {
-  python3 -c "
+# Parse command + cwd via python (jq optional). Values come back NUL-separated and are
+# only ever read into variables — never eval'd, so `$(...)`/quotes inside the command
+# are not executed or mangled by this hook.
+CMD=""
+CWD=""
+{ IFS= read -r -d '' CMD; IFS= read -r -d '' CWD; } < <(
+  printf '%s' "$INPUT" | python3 -c '
 import json, sys
 try:
-    data = json.loads('''$INPUT''')
-    cmd = data.get('tool_input', {}).get('command', '')
-    cwd = data.get('cwd', '')
-    print(f'CMD={cmd!r}')
-    print(f'CWD={cwd!r}')
+    data = json.load(sys.stdin)
+    cmd = str(data.get("tool_input", {}).get("command", "") or "")
+    cwd = str(data.get("cwd", "") or "")
 except Exception:
-    print(f'CMD=\"\"')
-    print(f'CWD=\"\"')
-" 2>/dev/null || true
-}
-
-eval "$(parse_input)"
+    cmd = cwd = ""
+sys.stdout.write(cmd.replace("\0", "") + "\0" + cwd.replace("\0", "") + "\0")
+' 2>/dev/null
+) || true
 
 # Fail-open on parse failure.
-[ -z "${CMD:-}" ] && exit 0
-[ -z "${CWD:-}" ] && exit 0
+[ -z "$CMD" ] && exit 0
+[ -z "$CWD" ] && exit 0
 
 # Explicit bypass.
-if echo "$CMD" | grep -qE '(^|\s)ALLOW_GIT_ROOT=1\b'; then
+if grep -qE '(^|\s)ALLOW_GIT_ROOT=1\b' <<<"$CMD"; then
   exit 0
 fi
 
@@ -62,7 +62,7 @@ if [ "$CWD" != "$BLOCK_GIT_ROOT" ]; then
 fi
 
 # Detect git command at the start of the command or after a chaining operator.
-if echo "$CMD" | grep -qE '(^|[;&|]|\$\()\s*git\s'; then
+if grep -qE '(^|[;&|]|\$\()\s*git\s' <<<"$CMD"; then
   cat <<EOF >&2
 ❌ BLOCKED: \`git\` invoked at workspace root \`$BLOCK_GIT_ROOT\`.
 

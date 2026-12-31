@@ -14,7 +14,7 @@
 | [manifest-feature-entry.yml.template](./manifest-feature-entry.yml.template) | Feature entry for `_meta/manifest.yml` | Append into `features:` array |
 | [adr-entry.yml.template](./adr-entry.yml.template) | ADR entry for `_meta/manifest.yml` | Append into `adrs:` array (markdown: copy `10-adr/_template.md`) |
 | [runbook-entry.yml.template](./runbook-entry.yml.template) | Runbook entry for `_meta/manifest.yml` | Append into `runbooks:` array (markdown: copy `runbooks/_template.md`) |
-| [repo-skills/](./repo-skills/) | Canonical stack-agnostic flows for the per-repo dev skills (`add-feature`, `update-feature`, `implement-req`, `verify`) + `_wrapper.SKILL.md.template` | Consumed by `_meta/scripts/gen-repo-skills.py` (`/kb-generate` Bước 5.9) → written into each repo's `.claude/skills/` as thin wrappers. Stack specifics live in `_meta/stack-profiles/<stack>.md`. |
+| [repo-skills/](./repo-skills/) | Shared dev skill flows (`add-feature`, `update-feature`, `implement-req`, `verify`) and `_wrapper.SKILL.md.template` | `_meta/scripts/gen-repo-skills.py` writes wrappers to `.claude/skills/` and, with `--codex`, to `.agents/skills/`. Both use the same stack profile. |
 
 ## Placeholder convention
 

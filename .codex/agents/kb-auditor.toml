@@ -1,0 +1,6 @@
+name = "kb-auditor"
+description = "Audits KB health and reports prioritized documentation fixes."
+sandbox_mode = "read-only"
+developer_instructions = """
+From the KB root, read and follow AGENTS.md and agents/kb-auditor.md. If a fresh Panel A report is needed, ask the parent agent to run the benchmark because the benchmark writes a snapshot.
+"""

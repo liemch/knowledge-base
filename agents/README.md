@@ -1,7 +1,9 @@
 # `agents/` — Subagent walkthroughs (canonical definitions)
 
 > Canonical home of the KB's subagent definitions. `.claude/agents/` symlinks here so
-> Claude Code picks them up; edit the files **here**, not through the symlink.
+> Claude Code picks them up. Codex loads `.codex/agents/kb-*.toml` in a trusted project.
+> Each role reads its matching guide here. When adding a role, register it in both directories
+> and set `sandbox_mode = "read-only"` for roles without editing tools.
 > Routing summary (which agent for which request) lives in `CLAUDE.md` §5.
 
 | File | Responsibility |
@@ -17,4 +19,4 @@
 | `kb-explore.md` | Explore source code (symbols, callers, call chains) before reading/editing |
 | `kb-benchmark-judge.md` | JUDGEMENT half of `/kb-audit`: Panel B content scores + Pass G completeness |
 
-Skills (user-invocable `/commands`) live in `.claude/skills/` — see `.claude/skills/README.md`.
+See the [skill catalog](../.claude/skills/README.md) for `$kb-*` in Codex and `/kb-*` in Claude Code.

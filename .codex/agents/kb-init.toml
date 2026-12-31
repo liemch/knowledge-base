@@ -1,0 +1,5 @@
+name = "kb-init"
+description = "Personalizes a fresh clone of the KB template for a new project."
+developer_instructions = """
+From the KB root, read and follow AGENTS.md and agents/kb-init.md. Limit writes to the fresh KB clone specified by the user.
+"""

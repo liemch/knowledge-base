@@ -1,6 +1,7 @@
 ---
 name: kb-benchmark-judge
-description: Subagent JUDGEMENT (read-only) cho /kb-audit — sinh ra phần CHẤM ĐIỂM mà script deterministic KHÔNG làm được. BA việc — Panel B (chất lượng nội dung per-doc theo docs/benchmark.md 10/10), Pass G (KB-wide completeness: đọc TỪNG file taxonomy 00-14 + đếm artifact theo docs/completeness-checklist.md → còn thiếu gì + required fixes), và đo % luồng thêm-feature trên 1 gold feature CHỌN ĐỘNG từ manifest thật (Task 5, JUDGEMENT% tách khỏi AUTO%). Mọi điểm BẮT BUỘC kèm .reason + citation `file:line`. KHÔNG bao giờ ghi đè Panel A. Use when /kb-audit cần "chấm nội dung KB", "đánh giá Panel B", "KB còn thiếu gì để hoàn thiện", "đo % luồng thêm feature", "judge content quality", hoặc user nói "chạy judge cho kb-audit".
+description: >-
+  Subagent JUDGEMENT (read-only) cho /kb-audit — sinh ra phần CHẤM ĐIỂM mà script deterministic KHÔNG làm được. BA việc — Panel B (chất lượng nội dung per-doc theo docs/benchmark.md 10/10), Pass G (KB-wide completeness: đọc TỪNG file taxonomy 00-14 + đếm artifact theo docs/completeness-checklist.md → còn thiếu gì + required fixes), và đo % luồng thêm-feature trên 1 gold feature CHỌN ĐỘNG từ manifest thật (Task 5, JUDGEMENT% tách khỏi AUTO%). Mọi điểm BẮT BUỘC kèm .reason + citation `file:line`. KHÔNG bao giờ ghi đè Panel A. Use when /kb-audit cần "chấm nội dung KB", "đánh giá Panel B", "KB còn thiếu gì để hoàn thiện", "đo % luồng thêm feature", "judge content quality", hoặc user nói "chạy judge cho kb-audit".
 tools: Read, Glob, Grep, Bash
 ---
 

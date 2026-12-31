@@ -24,7 +24,8 @@ description: Outbound sync — push knowledge files from {{KNOWLEDGE_REPO}} to G
 ## Ràng buộc tuyệt đối — Drive scope guard
 
 Tuân thủ **Drive scope guard canonical** ở [`_sync/drive/README.md` §3](../../../_sync/drive/README.md) (single-source
-cho cả 2 chiều) — **enforced fail-closed** bởi `.claude/hooks/block-drive-out-of-scope.sh`. Tóm tắt:
+cho cả 2 chiều). Claude Code dùng `.claude/hooks/block-drive-out-of-scope.sh`. Trên Codex,
+dừng trước khi gọi Drive nếu connector không có cơ chế giới hạn thư mục tương đương.
 `ALLOWED_ROOT` = `{{DRIVE_PARENT_FOLDER_ID}}`; KHÔNG `list_recent_files`; KHÔNG `search_files` thiếu
 `parentId`; tuyên bố trước mỗi tool call.
 

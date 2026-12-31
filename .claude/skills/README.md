@@ -1,6 +1,6 @@
-# `.claude/skills/` — Skills for the knowledge-base scaffold
+# Skills for Codex and Claude Code
 
-> Each skill is a **directory containing a `SKILL.md`** that Claude Code loads when its trigger phrases match. The command name comes from the directory name (`commit/` → `/kb-commit`). The frontmatter `name:` **must equal that directory slug** (lowercase letters, numbers, hyphens) — Claude Code validates this and warns when it drifts.
+Each skill lives in `.claude/skills/<name>/SKILL.md`. Its YAML `name` must match its directory. Codex discovers this directory through `.agents/skills`. Use `$kb-review` in Codex and `/kb-review` in Claude Code. See [setup and permissions](../../README.md#5-agent-integration).
 
 ## Skills shipped with the scaffold
 
@@ -28,7 +28,7 @@
    ```
    The directory name (`<name>`) is what becomes the `/<name>` command, and the `name:` frontmatter **must match it exactly** (lowercase-hyphen slug) or Claude Code flags it.
 2. The body is the skill's procedure. Keep it focused; one skill = one outcome. Supporting files (scripts, examples) can live alongside `SKILL.md` in the same directory.
-3. Make sure `description:` lists trigger phrases — Claude Code uses them to decide when to auto-load the skill.
+3. Include trigger phrases in `description`. Register the skill here and in [CLAUDE.md §5](../../CLAUDE.md#5-subagents--skills-this-repo). Run `python3 -m pytest tests/test_codex_integration.py` from the KB root.
 
 ## Removing or disabling a skill
 

@@ -21,6 +21,19 @@ No (skip):
 
 ## Procedure
 
+### Step 0 — Locate the KB
+
+In Codex, start in the KB checkout and run this setup in **each new shell** before the checks below. Codex does not import `.claude/settings.json`. Stop if the Git root is not the KB.
+
+```bash
+KNOWLEDGE_BASE_DIR="$(git rev-parse --show-toplevel)" || exit 1
+if [ ! -f "$KNOWLEDGE_BASE_DIR/CLAUDE.md" ] || [ ! -f "$KNOWLEDGE_BASE_DIR/_meta/manifest.yml" ]; then
+  echo "Run kb-review from the knowledge base checkout." >&2
+  exit 1
+fi
+export KNOWLEDGE_BASE_DIR
+```
+
 ### Step 1 — Capture the diff
 
 ```bash
@@ -72,15 +85,14 @@ git -C "$KNOWLEDGE_BASE_DIR" diff HEAD -- _meta/manifest.yml | grep -E '^\+\s+- 
 
 **6. Anchors still balanced + manifest valid.** Cheap reuse of the existing validator.
 ```bash
-"$KNOWLEDGE_BASE_DIR/_meta/scripts/validate-manifest.sh" 2>&1 | grep -E '✗|MISSING' && echo "✗ validator found issues"
+"$KNOWLEDGE_BASE_DIR/_meta/scripts/validate-manifest.sh"
 ```
 
 **6b. Taxonomy docs 00-14 are self-describing (OKF-style frontmatter).** Every root-level `NN-*.md` must carry a YAML frontmatter block with `type / title / description / tags / updated` so the file is machine-queryable without reading its prose. Backfill with `--apply`.
 ```bash
-python3 "$KNOWLEDGE_BASE_DIR/_meta/scripts/check-frontmatter.py" || \
-  echo "✗ a taxonomy doc is missing/has invalid frontmatter — run check-frontmatter.py --apply"
+python3 "$KNOWLEDGE_BASE_DIR/_meta/scripts/check-frontmatter.py"
 ```
-Any `✗` → blocking (CI job `frontmatter:present` enforces the same).
+Treat a nonzero exit from either validator as blocking. Report any check that could not run.
 
 ---
 

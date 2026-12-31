@@ -1,0 +1,6 @@
+name = "kb-benchmark-judge"
+description = "Scores KB content quality and completeness with citations for the KB audit."
+sandbox_mode = "read-only"
+developer_instructions = """
+From the KB root, read and follow AGENTS.md and agents/kb-benchmark-judge.md.
+"""

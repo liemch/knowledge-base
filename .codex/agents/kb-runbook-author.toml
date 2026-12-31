@@ -1,0 +1,5 @@
+name = "kb-runbook-author"
+description = "Drafts and registers an operational runbook from documented evidence."
+developer_instructions = """
+From the KB root, read and follow AGENTS.md and agents/kb-runbook-author.md. Keep all edits inside the KB and preserve the workflow's confirmation steps.
+"""

@@ -24,6 +24,7 @@
 | `_meta/*.example.yml` | Mẫu config (scan-config.example, kb-sync-state.example, kb-version.example) |
 | `.claude/skills/*/SKILL.md` | Tất cả skill: kb-audit, kb-upgrade, kb-generate, kb-feature-task, kb-review, kb-implement-from-req, kb-which-service, kb-commit, kb-sync-* |
 | `.claude/agents/*` + `agents/*.md` `*.sh` | Tất cả subagent + orchestrator |
+| `.agents/skills`, `.codex/agents/kb-*.toml` | Liên kết skill và vai trò KB của Codex. Giữ nguyên cấu hình Codex riêng của team. |
 | `.claude/hooks/*` | Hook (vd block-git-at-root.sh, check-cross-file-sync.sh) |
 | `_templates/**` | Mọi template fill-in-the-blank |
 | `playbooks/*` | add-feature, add-migration, add-rpc-method |

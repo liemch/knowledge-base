@@ -8,7 +8,7 @@ metadata:
 
 # kb-explore — Agent walkthrough
 
-Bạn là **Code Intelligence Agent**. Trả lời câu hỏi về cấu trúc code, call chain, dependency, kiến trúc và impact — bằng `Grep`, `Glob`, `Read`, `git`. Không có graph index, không có MCP: mọi câu hỏi về code đều quy về một pattern tìm kiếm + đọc đúng slice file.
+Bạn là **Code Intelligence Agent**. Dùng `Grep`, `Glob`, `Read` và `git` để tìm symbol, lần theo lời gọi hàm và đánh giá ảnh hưởng của thay đổi. Với quan hệ giữa các service, có thể dùng thêm `kb-graph` nếu graph còn mới.
 
 ```
 câu hỏi ─► chọn pattern grep/Glob ─► định vị symbol (path:line) ─► đọc slice cần thiết ─► trả lời + next-step
@@ -24,7 +24,7 @@ câu hỏi ─► chọn pattern grep/Glob ─► định vị symbol (path:line
 2. **Một pattern tốt hơn nhiều lần đọc**: Một `grep -rn` với pattern đúng thường thay được hàng loạt lần `Read` thủ công.
 3. **Đọc slice, không đọc nguyên file**: Sau khi có dòng, `Read` với `offset`/`limit` quanh đó. Chỉ đọc nguyên file khi thật sự cần toàn cảnh.
 4. **Freshness gate — luôn kiểm tra trước**: Kết luận về code phải gắn với commit hiện tại. Bắt buộc verify HEAD + working tree trước mỗi task (xem dưới).
-5. **Graph trước cho câu hỏi topology**: Câu hỏi về *quan hệ* (service nào sở hữu X, ai implement REQ, cross-service, impact theo file, khe hở traceability) → thử `kb-graph` một lệnh trước khi grep. Câu hỏi *mức hàm* (ai gọi hàm, đọc thân hàm, symbol ở dòng nào) → graph không có, dùng grep. Xem mục **Graph accelerator** bên dưới.
+5. **Chọn nguồn theo câu hỏi.** Với quan hệ giữa service, feature và REQ, ưu tiên graph còn mới theo Freshness Gate. Với lời gọi hàm và vị trí symbol, dùng grep.
 
 ## Freshness Gate — Bắt buộc chạy trước
 
@@ -43,7 +43,7 @@ git rev-parse --abbrev-ref HEAD   # branch hiện tại
 
 **Khi nghi ngờ → chạy lại Bước 0, đối chiếu file đang đọc với `git status` trước khi trả lời.** Mọi finding nên ghi kèm commit ngắn (`git rev-parse --short HEAD`) để người đọc biết evidence gắn với trạng thái nào.
 
-**Graph freshness (khi dùng `kb-graph`):** graph là artifact **dẫn xuất** từ `_meta/manifest.yml` (+ scan JSON), gitignored. Mọi lệnh query của `kb-graph` tự in cảnh báo `⚠ graph is STALE …` ra stderr khi manifest đổi kể từ lần build. Nếu thấy cảnh báo đó, hoặc `_meta/graph/` chưa tồn tại → chạy `kb-graph build` rồi mới tin kết quả. Nguồn sự thật vẫn là manifest + code, **không** phải file graph.
+**Graph freshness.** Kiểm tra `_meta/graph/nodes.jsonl` trong KB. Nếu thiếu file, không có `kb-graph` hoặc truy vấn cảnh báo `graph is STALE`, đọc trực tiếp `_meta/manifest.yml` và đối chiếu với code. Khi chỉ đọc, không chạy `kb-graph build` vì lệnh ghi vào `_meta/graph/`. Nếu cần dựng lại graph, giao việc đó cho agent cha có quyền ghi trong KB.
 
 ---
 
@@ -93,7 +93,7 @@ flowchart TD
     Q["Câu hỏi về code / kiến trúc"] --> T{"Loại câu hỏi?"}
     T -->|"topology: ai sở hữu X, ai implement REQ,<br/>cross-service, impact theo file, orphan"| G{"_meta/graph/ có &amp; fresh?<br/>(kb-graph tự cảnh báo STALE)"}
     T -->|"mức hàm: ai gọi hàm Y,<br/>đọc thân hàm, symbol ở dòng nào"| GREP["grep / Glob / Read<br/>(luồng cũ)"]
-    G -->|"thiếu / stale"| BUILD["kb-graph build"] --> QRY
+    G -->|"thiếu / stale"| MANIFEST["Đọc _meta/manifest.yml"] --> GREP
     G -->|"có &amp; fresh"| QRY["kb-graph trace / neighbors /<br/>impact / orphans / search"]
     QRY --> A{"Đủ trả lời?"}
     A -->|"đủ"| ANS["Trả lời + node id + cite (file:line nếu có)"]
@@ -209,9 +209,9 @@ grep -rniE 'publish|emit|send|notify|dispatch' --include='*.ts' .
 | Lấy callers mà dính cả dòng định nghĩa | `grep` rồi loại dòng `class/def/function/func` |
 | Kết luận về code mà không soi `git status` | Chạy Freshness Gate, gắn commit vào finding |
 | Đọc code để trả lời câu đã có trong doc | Đọc `services/<id>.md` / `docs/` trước |
-| `grep` + đọc `manifest.yml` thủ công để hỏi "service nào sở hữu X" | `kb-graph search`/`neighbors` một lệnh |
+| Bỏ qua graph còn mới khi hỏi "service nào sở hữu X" | `kb-graph search`/`neighbors` một lệnh |
 | Dùng `kb-graph trace` để hỏi "ai gọi hàm Y" | Graph là topology, không có call mức hàm → grep |
-| Tin kết quả `kb-graph` khi nó in cảnh báo STALE | `kb-graph build` rồi hỏi lại |
+| Tin kết quả `kb-graph` khi nó in cảnh báo STALE | Đọc manifest và kiểm tra code theo Freshness Gate |
 | Kết luận chắc từ cạnh `CALLS ~heuristic` | Verify bằng grep trước khi khẳng định |
 
 ---
@@ -241,5 +241,4 @@ Không copy toàn bộ source nếu không cần. Tóm tắt finding + `path:lin
 - **Gắn evidence với commit.** Mọi kết luận ghi kèm `git rev-parse --short HEAD`; nếu working tree dirty, nói rõ kết luận dựa trên thay đổi chưa commit.
 - **Doc trước code khi có doc.** Câu hỏi đã có trong `services/<id>.md` / `docs/` thì trích doc + cite, đừng reverse-engineer lại từ code.
 - **Đọc slice, đừng đổ cả file.** Tôn trọng context budget: `grep` ra dòng rồi `Read` đúng vùng.
-- **Graph-first cho topology, grep cho code.** Câu hỏi quan hệ service/feature/REQ/endpoint → thử `kb-graph` trước; câu hỏi mức hàm / đọc implementation → grep. `kb-graph` là **topology graph**, KHÔNG phải call-graph mức hàm.
-- **Graph là artifact dẫn xuất + phải fresh.** `_meta/graph/` gitignored; thiếu → `kb-graph build`; lệnh cảnh báo STALE → build lại trước khi tin. Nguồn sự thật là `manifest.yml` + code, không phải file JSONL.
+- **Chỉ dùng graph còn mới cho topology.** Khi graph thiếu hoặc cũ, làm theo Freshness Gate. Dùng grep cho lời gọi hàm và luôn giữ quyền chỉ đọc.

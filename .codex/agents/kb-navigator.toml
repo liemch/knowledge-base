@@ -1,0 +1,6 @@
+name = "kb-navigator"
+description = "Answers questions about the system with citations from the KB."
+sandbox_mode = "read-only"
+developer_instructions = """
+From the KB root, read and follow AGENTS.md and agents/kb-navigator.md.
+"""

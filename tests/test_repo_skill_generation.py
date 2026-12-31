@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 import yaml
 
 from conftest import load_script
@@ -353,6 +354,9 @@ def test_drift_skips_team_owned_profile(tmp_path):
     svc = {"id": "svc", "path": "svc", "language": "go"}
     skills, _ = gen.select_skills_for_repo(gen.discover_skill_templates(), True)
     assert gen.compute_drift([svc], code_root, skills) == []
+    issues = gen.compute_drift([svc], code_root, skills, skill_roots=(gen.CLAUDE_SKILLS, gen.CODEX_SKILLS))
+    assert len(issues) == len(skills)
+    assert all(".agents/skills/" in message for _, message in issues)
 
 
 def test_dry_run_writes_nothing(tmp_path):
@@ -365,3 +369,163 @@ def test_dry_run_writes_nothing(tmp_path):
     result = gen.generate_for_service(svc, code_root, "../knowledge-base", skills, wrapper_tpl, dry_run=True)
     assert not (repo / ".claude").exists()
     assert all(st == "create" for _, st in result["actions"])
+
+
+@pytest.fixture
+def cli_workspace(tmp_path, monkeypatch):
+    kb = tmp_path / "knowledge-base"
+    config = kb / "_meta" / "config" / "scan-config.yml"
+    config.parent.mkdir(parents=True)
+    config.write_text(yaml.safe_dump({
+        "code_root": "..",
+        "services": [
+            {"id": name, "path": name, "language": "go"} for name in ("web", "api")
+        ],
+    }), encoding="utf-8")
+    for name in ("web", "api"):
+        repo = tmp_path / name
+        repo.mkdir()
+        (repo / "go.mod").write_text(f"module example.com/{name}\n", encoding="utf-8")
+    monkeypatch.setattr(gen, "KB", kb)
+    monkeypatch.setattr(gen, "SCAN_CONFIG", config)
+    monkeypatch.setattr(gen, "MANIFEST", kb / "_meta" / "manifest.yml")
+    return kb
+
+
+def test_codex_cli_is_opt_in_and_reports_drift(cli_workspace, capsys):
+    web = cli_workspace.parent / "web"
+    api = cli_workspace.parent / "api"
+    codex = web / ".agents" / "skills"
+    claude = web / ".claude" / "skills"
+
+    assert gen.main(["--codex", "--service", "web", "--dry-run", "--json"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert [repo["id"] for repo in plan["repos"]] == ["web"]
+    assert plan["selected_skills"] == ["add-feature", "update-feature", "verify"]
+    assert ["web/.agents/skills/verify/SKILL.md", "create"] in plan["repos"][0]["actions"]
+    assert not (web / ".agents").exists()
+    assert not (web / ".claude").exists()
+
+    assert gen.main([]) == 0
+    assert claude.is_dir()
+    assert not codex.exists()
+    assert gen.main(["--drift"]) == 0
+    assert gen.main(["--codex", "--drift"]) == 1
+    assert ".agents/skills/verify/SKILL.md" in capsys.readouterr().err
+
+    assert gen.main(["--codex", "--service", "web"]) == 0
+    assert not (api / ".agents").exists()
+    assert not (web / ".agents" / "stack-profile.md").exists()
+    assert not (web / ".agents" / "rules").exists()
+    assert sorted(p.name for p in codex.iterdir()) == plan["selected_skills"]
+    for name in plan["selected_skills"]:
+        wrapper = (codex / name / "SKILL.md").read_text(encoding="utf-8")
+        assert wrapper == (claude / name / "SKILL.md").read_text(encoding="utf-8")
+        assert gen.parse_frontmatter(wrapper)["name"] == name
+        assert f"../knowledge-base/_templates/repo-skills/{name}.md" in wrapper
+        assert "./.claude/stack-profile.md" in wrapper
+
+    codex_verify = codex / "verify" / "SKILL.md"
+    codex_verify.write_text("# team-owned verify\n", encoding="utf-8")
+    generated = codex / "add-feature" / "SKILL.md"
+    generated_text = generated.read_text(encoding="utf-8")
+    generated.write_text(generated_text + "stale generated text\n", encoding="utf-8")
+    backlog = cli_workspace / "09-requirements" / "backlog"
+    backlog.mkdir(parents=True)
+    (backlog / "REQ-0001.md").write_text("# Example requirement\n", encoding="utf-8")
+    assert gen.main(["--codex"]) == 0
+    assert codex_verify.read_text(encoding="utf-8") == "# team-owned verify\n"
+    assert generated.read_text(encoding="utf-8") == generated_text
+    for root in (claude, codex):
+        assert (root / "implement-req" / "SKILL.md").exists()
+    for name in ("add-feature", "update-feature", "implement-req"):
+        wrapper = (codex / name / "SKILL.md").read_text(encoding="utf-8")
+        assert "../knowledge-base/agents/kb-explore.md" in wrapper
+    assert gen.main(["--codex", "--drift"]) == 0
+
+
+@pytest.mark.parametrize(("original", "action"), [
+    ("---\nmetadata:\n  generated-by: 'gen-repo-skills.py'\n---\nOld scaffold\n", "refresh"),
+    ("---\nname: verify\n---\nExample: generated-by: gen-repo-skills.py\n", "skip (team file)"),
+    ("---\ngenerated-by: gen-repo-skills.py\n---\nTeam file\n", "skip (team file)"),
+    ("---\nmetadata: 'generated-by: gen-repo-skills.py'\n---\nTeam file\n", "skip (team file)"),
+    ("---\nmetadata:\n  generated-by: gen-repo-skills.py-other\n---\nTeam file\n", "skip (team file)"),
+    ("---\nmetadata: [\n  generated-by: gen-repo-skills.py\n---\nTeam file\n", "skip (team file)"),
+    ("---\nmetadata:\n  generated-by: gen-repo-skills.py\n---example\nTeam file\n", "skip (team file)"),
+])
+def test_skill_and_rule_refresh_require_exact_generator_metadata(cli_workspace, capsys, original, action):
+    web = cli_workspace.parent / "web"
+    handler = web / "internal" / "http" / "handler.go"
+    handler.parent.mkdir(parents=True)
+    handler.write_text("package http\n", encoding="utf-8")
+    paths = [".agents/skills/verify/SKILL.md", ".claude/rules/go-handlers.md"]
+    for path in paths:
+        target = web / path
+        target.parent.mkdir(parents=True)
+        target.write_text(original, encoding="utf-8")
+
+    assert gen.main(["--codex", "--service", "web", "--json"]) == 0
+    actions = dict(json.loads(capsys.readouterr().out)["repos"][0]["actions"])
+    for path in paths:
+        assert actions[f"web/{path}"] == action
+        result = (web / path).read_text(encoding="utf-8")
+        if action == "refresh":
+            assert "Old scaffold" not in result
+        else:
+            assert result == original
+
+
+def test_codex_drift_respects_service_scope(cli_workspace, capsys):
+    assert gen.main([]) == 0
+    assert gen.main(["--drift", "--service", "web"]) == 0
+    capsys.readouterr()
+    assert gen.main(["--codex", "--drift", "--service", "web"]) == 1
+    missing_web = capsys.readouterr().err
+
+    assert gen.main(["--codex", "--service", "web"]) == 0
+    assert gen.main(["--codex", "--drift", "--service", "web"]) == 0
+    assert "1 repo(s) in sync" in capsys.readouterr().out
+    assert gen.main(["--codex", "--drift"]) == 1
+    missing_api = capsys.readouterr().err
+    assert "api: missing now-optimal skill" in missing_api
+    assert "web:" not in missing_api
+    assert "web: missing now-optimal skill" in missing_web
+    assert "api:" not in missing_web
+    assert "gen-repo-skills.py --codex --service web" in missing_web
+    assert gen.main(["--codex", "--drift", "--service", "unknown"]) == 2
+    assert "no service with id=unknown" in capsys.readouterr().err
+    assert gen.main(["--codex", "--drift", "--service", ""]) == 2
+
+
+@pytest.mark.parametrize(("link", "external_skill"), [
+    (".agents", "skills/verify/SKILL.md"),
+    (".agents/skills", "verify/SKILL.md"),
+    (".agents/skills/verify", "SKILL.md"),
+    (".agents/skills/verify/SKILL.md", ""),
+    (".agents/skills/update-feature/SKILL.md", None),
+])
+def test_codex_generation_skips_symlinked_target(cli_workspace, capsys, link, external_skill):
+    web = cli_workspace.parent / "web"
+    external = cli_workspace.parent / "outside"
+    symlink = web / link
+    symlink.parent.mkdir(parents=True, exist_ok=True)
+    original = "generated-by: gen-repo-skills.py\nOutside repo\n"
+    if external_skill is not None:
+        existing_wrapper = external / external_skill
+        existing_wrapper.parent.mkdir(parents=True, exist_ok=True)
+        existing_wrapper.write_text(original, encoding="utf-8")
+    symlink.symlink_to(external, target_is_directory=bool(external_skill))
+
+    assert gen.main(["--codex", "--service", "web", "--json"]) == 0
+    actions = json.loads(capsys.readouterr().out)["repos"][0]["actions"]
+    assert any(path.startswith(f"web/{link}") and status == "skip (symlink)" for path, status in actions)
+    assert symlink.is_symlink()
+    if external_skill is None:
+        assert not external.exists()
+    else:
+        assert existing_wrapper.read_text(encoding="utf-8") == original
+        if external_skill:
+            assert [path for path in external.rglob("*") if path.is_file()] == [existing_wrapper]
+
+    assert gen.main(["--codex", "--drift"]) == 1
+    assert f"symlinked skill path {link}" in capsys.readouterr().err

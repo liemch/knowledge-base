@@ -24,10 +24,9 @@ Nó **gọi lại tài nguyên sẵn có** (script + agent), KHÔNG nhồi logic
 > `knowledge-base/`**. TUYỆT ĐỐI không sửa source code của repo nào (đó là việc của
 > `/kb-feature-task`). KHÔNG commit/push trừ khi user yêu cầu.
 >
-> **Ngoại lệ DUY NHẤT — Bước 5.8 (gen agent-context):** chỉ riêng phase sinh
-> `.claude/` + `CLAUDE.md` cho workspace root và mỗi repo được phép GHI ra NGOÀI
-> `knowledge-base/`, nhưng **chỉ tạo file agent-context** (`.claude/`, `CLAUDE.md`) —
-> **tuyệt đối không đụng source code**, không commit/push repo nguồn.
+> **Ngoại lệ cho cấu hình agent khi được phép ghi ở repo đích.** Bước 5.8 tạo
+> `.claude/` và `CLAUDE.md`. Bước 5.9 sinh skill dev theo phạm vi bên dưới.
+> Không sửa code, commit hay push repo nguồn.
 
 ## Nguyên tắc xuyên suốt
 - **Code là source of truth** — đi ngược từ code ra tài liệu. Mục nào KHÔNG suy được
@@ -77,9 +76,13 @@ python3 _meta/scripts/kb-sync-status.py
 | `DOCS_AHEAD` | manifest có endpoint KHÔNG còn trong code (stale) | **SYNC-DOCS** → Bước 4 (cảnh báo + xử lý) |
 | `CHECKPOINT_STALE` | code khớp scan nhưng chưa chốt checkpoint | chạy Bước 6 (audit) + emit checkpoint |
 | `DOC_LINK_BROKEN` | feature có `knowledge_anchor` treo | sửa anchor/doc (Bước 5) |
-| `UP_TO_DATE` | KB khớp code tại HEAD | kiểm agent-context (dưới) — nếu đủ mới dừng |
+| `UP_TO_DATE` | KB khớp code tại HEAD | kiểm agent-context và drift bộ skill đã chọn trước khi dừng |
 
 `--json` để máy đọc; `--no-drift` cho nhanh khi chỉ cần xem checkpoint.
+
+**Phạm vi bộ skill dev.** Giữ cùng lựa chọn cho mọi lệnh sinh và kiểm tra drift ở Bước S, 5.9, 6 và SYNC.
+Nếu người dùng chỉ yêu cầu một repo, dùng `--service <id>` và chỉ xử lý repo đó trong phần kiểm tra bên dưới.
+Chỉ thêm `--codex` khi người dùng yêu cầu skill Codex cho repo đích.
 
 > **Kiểm agent-context kể cả khi `UP_TO_DATE` (đừng thoát sớm).** Verdict chỉ đo drift
 > code↔doc — nó KHÔNG biết `.claude/`+`CLAUDE.md` ở workspace root / các repo có còn không
@@ -92,19 +95,24 @@ python3 _meta/scripts/kb-sync-status.py
 > # wire đủ cả SessionStart inject-kb-routing lẫn UserPromptSubmit inject-kb-nudge). Re-wire Bước 5.8.
 > grep -q inject-kb-nudge ../.claude/settings.json 2>/dev/null \
 >   || { test -d ../.claude && echo "ROOT: .claude CŨ thiếu cặp hook KB-first → re-wire Bước 5.8 (mục 2)"; }
-> for p in $(yq -r '.services[].path' _meta/config/scan-config.yml 2>/dev/null); do
->   test -f "../$p/CLAUDE.md"               || echo "$p: thiếu agent-context → Bước 5.8"
->   grep -q inject-kb-nudge "../$p/.claude/settings.json" 2>/dev/null \
->     || { test -d "../$p/.claude" && echo "$p: .claude CŨ thiếu cặp hook KB-first → re-wire Bước 5.8 (mục 3)"; }
->   test -f "../$p/.claude/stack-profile.md" || echo "$p: thiếu dev-skills theo stack → Bước 5.9"
-> done
+> ```
+> Với mỗi service trong phạm vi đã chọn, đặt `p` theo `path` của ID đó trong `_meta/config/scan-config.yml`.
+> Ví dụ cho `api-service`
+> ```bash
+> p=my-service-api
+> test -f "../$p/CLAUDE.md" || echo "$p: thiếu agent-context → Bước 5.8"
+> grep -q inject-kb-nudge "../$p/.claude/settings.json" 2>/dev/null \
+>   || { test -d "../$p/.claude" && echo "$p: .claude CŨ thiếu cặp hook KB-first → re-wire Bước 5.8 (mục 3)"; }
 > ```
 > Thiếu **hoặc** drift agent-context (5.8) → **chạy Bước 5.8** (re-wire: rel_link 2 hook + mk_settings ghi đè
 > settings.json để thêm SessionStart + UserPromptSubmit — an toàn vì chỉ đụng `.claude/settings.json` +
-> symlink, không đụng CLAUDE.md team viết tay); thiếu dev-skills theo stack (5.9) → **chạy Bước 5.9**
-> (cả hai idempotent — chỉ sinh nơi thiếu), rồi mới kết thúc. Để bắt cả kit CŨ/đã-đổi (không chỉ thiếu):
-> `python3 _meta/scripts/gen-repo-skills.py --drift`. Chỉ khi agent-context + dev-skills ĐỦ-và-không-drift
-> **và** `UP_TO_DATE` mới thực sự "dừng".
+> symlink, không đụng CLAUDE.md team viết tay).
+>
+> Trước khi dừng với `UP_TO_DATE`, chạy `python3 _meta/scripts/gen-repo-skills.py --drift` theo phạm vi đã chọn.
+> Ví dụ, nếu cần Codex riêng cho API, chạy `python3 _meta/scripts/gen-repo-skills.py --codex --service api-service --drift`.
+> Nếu bộ skill thiếu hoặc cũ, sang Bước 5.9 rồi chạy lại đúng lệnh kiểm tra. Nếu gặp symlink, giữ nguyên và báo đường dẫn bị chặn.
+> Chỉ báo hoàn tất khi đủ agent-context và lệnh trả mã 0.
+> Nếu mã 2, kiểm tra lại cấu hình và ID service. Không tự chuyển sang toàn bộ repo.
 
 > **Checkpoint là file `_meta/state/kb-sync-state.yml`** — ghi commit nguồn mỗi service tại lần
 > scan đã "chốt" + phase đã xong + verdict audit gần nhất. Đây là thứ cho phép RESUME
@@ -407,13 +415,16 @@ mk_settings() {  # mk_settings <out-abs> <PreToolUse-Bash-hook.sh>...  — setti
   # QUAN TRỌNG: command hook dùng $CLAUDE_PROJECT_DIR (tuyệt đối), KHÔNG đường-dẫn-tương-đối.
   # Claude Code chạy hook với cwd có thể KHÁC project root → path tương đối "hooks/<name>.sh"
   # sẽ "No such file or directory". Kit engine cũng dùng $CLAUDE_PROJECT_DIR vì lý do này.
-  local hk; hk=$(printf '{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/%s","timeout":10}\n' "$@" | jq -s .)
+  # Bọc "$CLAUDE_PROJECT_DIR" trong ngoặc kép: hook chạy qua /bin/sh, workspace có dấu cách
+  # (vd. ".../Source code") sẽ bị tách thành ".../Source" → 127 "not found", hook im lặng không chạy.
+  # Trong printf, \\" in ra \" → JSON hợp lệ: "command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/<tên-hook>".
+  local hk; hk=$(printf '{"type":"command","command":"\\"$CLAUDE_PROJECT_DIR\\"/.claude/hooks/%s","timeout":10}\n' "$@" | jq -s .)
   # KB-first dùng HAI hook tách vai trò (LUÔN có, không phụ thuộc tham số):
   #  - SessionStart inject-kb-routing.sh : orientation GIÀU 1 lần/phiên (map service->doc, đọc manifest).
   #  - UserPromptSubmit inject-kb-nudge.sh: nhắc NGẮN mỗi prompt (đúng lúc reflex "nhảy sang grep"),
   #    siêu nhẹ (không yq) — timeout thấp vì chạy mỗi lượt.
-  local ss='[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/inject-kb-routing.sh","timeout":10}]'
-  local up='[{"type":"command","command":"$CLAUDE_PROJECT_DIR/.claude/hooks/inject-kb-nudge.sh","timeout":5}]'
+  local ss='[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/inject-kb-routing.sh","timeout":10}]'
+  local up='[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/inject-kb-nudge.sh","timeout":5}]'
   jq --argjson hk "$hk" --argjson ss "$ss" --argjson up "$up" '{"$schema":."$schema",
      permissions:{deny:[.permissions.deny[]|select(test("^Read|rm -rf|push --force|push -f"))]},
      hooks:{SessionStart:[{hooks:$ss}],UserPromptSubmit:[{hooks:$up}],PreToolUse:[{matcher:"Bash",hooks:$hk}]}}' .claude/settings.json > "$out"
@@ -510,7 +521,11 @@ Báo user danh sách file agent-context vừa tạo NGOÀI KB và để **user t
 > `requirement_ids`) — nếu không thì bỏ, để khỏi là lệnh chết. Logic flow nằm 1 chỗ trong KB
 > (`_templates/repo-skills/<name>.md`); repo chỉ nhận **wrapper mỏng** trỏ về flow + stack-profile.
 
-**Chạy (xem plan trước, rồi gen — idempotent, chỉ ghi `.claude/**`, KHÔNG đụng source):**
+**Chạy thử trước khi sinh skill.** Mặc định chỉ ghi vào `.claude/`.
+Áp dụng các cờ đã chọn ở Bước S cho lệnh chạy thử, sinh và kiểm tra drift. Cờ `--codex` chỉ thêm
+`.agents/skills/<name>/SKILL.md` cho các skill được chọn. Giữ profile và rules trong
+`.claude/`. Không liên kết cả thư mục skill của KB sang repo nguồn.
+
 ```bash
 python3 _meta/scripts/gen-repo-skills.py --check        # xác nhận thư viện profile/template lành
 python3 _meta/scripts/gen-repo-skills.py --dry-run      # IN PLAN: mỗi repo nhận skill nào + vì sao
@@ -531,8 +546,9 @@ python3 _meta/scripts/gen-repo-skills.py                # gen thật (hoặc --s
     rule không còn glob nào thì **không sinh** (không tạo rule chết). Nhờ vậy repo có cấu trúc khác
     quy ước vẫn dùng được. (Generator phải chạy SAU Bước 3 scan để có inventory; không có scan → fallback
     glob quy ước.)
-- **Idempotent + an toàn:** chỉ ghi file CÒN THIẾU hoặc file do chính script này sinh (nhận diện qua
-  marker `generated-by: gen-repo-skills.py` / marker profile). File team viết tay → **skip**, không đè.
+- Chỉ tạo file còn thiếu hoặc cập nhật file do script sinh. Với skill và rule, trường
+  `metadata.generated-by` trong YAML frontmatter phải bằng `gen-repo-skills.py`. Giữ nguyên file của team
+  kể cả khi nội dung có ví dụ chứa marker. Stack profile dùng marker riêng.
   Ghép chung `.claude/` với output Bước 5.8 (agents/hooks/settings) — không phá nhau.
 - **Stack chưa có profile** (ngoài 6 stack) → dùng `_generic.md` (flow vẫn chạy, lệnh để `> TODO` +
   nhắc đọc CI config). Muốn first-class: thêm `_meta/stack-profiles/<stack>.md` rồi chạy lại — cơ chế
@@ -572,7 +588,7 @@ source, KHÔNG chạm repo khác, KHÔNG chạm file KB-shared. Hook `block-writ
 python3 _meta/scripts/gen-repo-skills.py --check            # thư viện sidecar/profile/template lành
 python3 _meta/scripts/gen-repo-skills.py --drift            # sàn không drift (rule refined vẫn tồn tại)
 cd .. && for p in <các path repo>; do (cd "$p" && git status --short); done; cd "$OLDPWD"
-# chỉ thấy .claude/ (stack-profile.md + skills/ + rules/) là file MỚI. KHÔNG có file source nào đổi.
+# Chỉ có thay đổi trong .claude/ và, nếu dùng --codex, .agents/skills/. Không có file source nào đổi.
 # rule đã refine phải có frontmatter `paths:` hợp lệ + marker `refined-by`.
 ```
 Trong KB → 1 dòng `CHANGELOG.md [Unreleased]` ("sinh dev-skills + rules path-scoped (scanner-derived) +
@@ -588,12 +604,13 @@ stack-profile cho N repo; tinh chỉnh body/convention theo code thật qua codi
   completeness** (đi từng file 00-14 + đối chiếu manifest features ↔ `docs/features/` thật +
   **agent-context Bước 5.8** ở workspace root/repos → liệt kê "còn thiếu gì + REQUIRED FIXES").
   Đây là phần trả lời "KB cần làm gì thêm để hoàn thiện".
-  - **Drift của dev-kit (Bước 5.9):** chạy `python3 _meta/scripts/gen-repo-skills.py --drift` — nó báo
+  - **Drift của dev-kit (Bước 5.9):** chạy lại lệnh `--drift` với đúng các cờ đã chọn ở Bước S. Lệnh báo
     repo nào có `stack-profile.md` đã CŨ (lệnh build/test/layout của repo đổi), THIẾU skill nay đã
     tối ưu (vd dự án mới bắt đầu dùng REQ-workflow → cần `implement-req`), hoặc THIẾU rule path-scoped
     nay đã ship cho stack đó. Có drift → đưa vào REQUIRED
     FIXES, fix bằng cách chạy lại `gen-repo-skills.py` (idempotent). Profile team tự viết (không marker)
-    được bỏ qua, không bắt lỗi.
+    được bỏ qua. Với `--codex`, vẫn kiểm tra skill Codex khi team tự viết profile.
+    Nếu đường dẫn skill Codex có symlink, báo lại đường dẫn và giữ nguyên liên kết.
   - **Nhiều doc (>8) → chấm Panel B SONG SONG** theo đúng Shard mode của `/kb-audit` Step 2
     (K bản SHARD chia doc rời nhau + 1 bản AGGREGATE lo Pass G + Task 5; main gộp histogram).
     Chi tiết: `agents/kb-benchmark-judge.md` §1b.
@@ -652,7 +669,7 @@ Mất điện / đổi session giữa chừng → checkpoint còn `status: in-pr
    ```
    Việc này (a) cập nhật `stack-profile.md` nếu lệnh build/test/layout của repo đã đổi, và
    (b) **đánh giá lại bộ skill** — nếu dự án nay mới dùng REQ-workflow thì `implement-req`
-   sẽ được thêm vào. Xác nhận sạch bằng `gen-repo-skills.py --drift`.
+   sẽ được thêm vào. Kiểm tra lại bằng `gen-repo-skills.py --service <id> --drift` với cùng lựa chọn `--codex` ở Bước S.
 7. Audit lại (Bước 6), chốt checkpoint mới.
 
 ### SYNC-DOCS khi DOCS_AHEAD (manifest nói về code không tồn tại — cảnh báo)
@@ -722,8 +739,8 @@ Sau khi hoàn tất MỖI phase, cập nhật checkpoint để RESUME được n
 ## Hard rules
 - **Luôn chạy Bước S (status) trước** — không scan mù; để script chọn mode.
 - Pipeline scan/docs/audit **chỉ ghi trong `knowledge-base/`** — không đụng source repo.
-  Ngoại lệ DUY NHẤT: Bước 5.8 ghi `.claude/`+`CLAUDE.md` ra workspace root/repo, **chỉ** file
-  agent-context, không source, không commit repo nguồn.
+  Khi được phép tạo cấu hình bên ngoài KB, chỉ ghi các file đã liệt kê ở Bước 5.8 và 5.9.
+  Không commit repo nguồn.
 - Bước 5.8 idempotent: chỉ gen nơi THIẾU, **không đè** `.claude/`/`CLAUDE.md` team đã viết tay.
 - Bước 5.8 **CURATED**: chỉ symlink TỪNG MỤC trong allow-list (2 agent read-only + hook secret; root
   thêm `block-git-at-root`). **KHÔNG symlink cả `skills/`/`agents/`** — skills cần cwd trong KB, phơi
@@ -732,7 +749,7 @@ Sau khi hoàn tất MỖI phase, cập nhật checkpoint để RESUME được n
 - Bước 5.9 **ADAPTIVE, không rập khuôn**: dùng `gen-repo-skills.py` (deterministic, có `--check`/`--dry-run`),
   KHÔNG tự tay viết skill. Bộ skill mỗi repo do script chọn theo stack + KB (vd `implement-req` chỉ khi có
   REQ-workflow). Flow logic ở 1 chỗ (`_templates/repo-skills/`), repo chỉ nhận wrapper mỏng + stack-profile.
-  Idempotent (skip file team), chỉ ghi `.claude/**`, KHÔNG đụng source. Thêm stack mới = thêm 1 file
+  Giữ file team viết tay. Chỉ generator được ghi thêm skill Codex khi có `--codex`. Thêm stack mới = thêm 1 file
   `_meta/stack-profiles/<stack>.md` (đừng sửa generator).
 - **Fan-out an toàn bằng sở-hữu-file:** writer-subagent chỉ ghi đúng MỘT file độc lập của nó
   (1 feature doc / 1 taxonomy `NN-*.md` / 1 repo `CLAUDE.md`); file dùng chung (`manifest.yml`,

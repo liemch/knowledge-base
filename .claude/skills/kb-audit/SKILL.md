@@ -1,6 +1,7 @@
 ---
 name: kb-audit
-description: Benchmark & audit TOÀN BỘ knowledge base (KB-wide, không phải chấm 1 doc lẻ) — chạy scorecard cấu trúc deterministic (Panel A) qua `_meta/scripts/kb-benchmark.py` VÀ Panel B judgement (LUÔN chạy: nội dung doc + Pass G completeness "KB còn thiếu gì, cần làm gì tiếp"), in báo cáo 2-panel kiểu ossf/scorecard + **VERDICT TỔNG `KB READY / NOT READY`** (Definition of Done: Panel A đạt VÀ Pass G hết gap bắt buộc — chỉ còn TODO-cần-BA) + REQUIRED FIXES, và đo % luồng thêm-feature. Đây là gác cổng chung cho cả init / migrate / upgrade. Use when the user says "/kb-audit", "audit knowledge base", "benchmark toàn bộ KB", "đánh giá độ hoàn thiện KB", "chấm điểm KB", "chạy lại kb-audit", "KB còn thiếu gì", "audit sắp tới chấm KB bao nhiêu điểm".
+description: >-
+  Benchmark & audit TOÀN BỘ knowledge base (KB-wide, không phải chấm 1 doc lẻ) — chạy scorecard cấu trúc deterministic (Panel A) qua `_meta/scripts/kb-benchmark.py` VÀ Panel B judgement (LUÔN chạy: nội dung doc + Pass G completeness "KB còn thiếu gì, cần làm gì tiếp"), in báo cáo 2-panel kiểu ossf/scorecard + **VERDICT TỔNG `KB READY / NOT READY`** (Definition of Done: Panel A đạt VÀ Pass G hết gap bắt buộc — chỉ còn TODO-cần-BA) + REQUIRED FIXES, và đo % luồng thêm-feature. Đây là gác cổng chung cho cả init / migrate / upgrade. Use when the user says "/kb-audit", "audit knowledge base", "benchmark toàn bộ KB", "đánh giá độ hoàn thiện KB", "chấm điểm KB", "chạy lại kb-audit", "KB còn thiếu gì", "audit sắp tới chấm KB bao nhiêu điểm".
 ---
 
 ## KB Audit — benchmark & audit toàn bộ knowledge base
