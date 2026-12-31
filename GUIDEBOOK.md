@@ -329,6 +329,15 @@ tạm không với tới được → **DỪNG hỏi**, KHÔNG tự migrate (mig
 - `.claude/skills/kb-upgrade/scripts/kb-upgrade-diff.py` — gác cổng so audit before↔after từng check.
 - `.claude/skills/kb-review/scripts/check-cross-file-sync.py` — kiểm bất biến cross-file: engine↔suite version, skill đăng ký đủ 2 nơi, example đủ cặp, rubric & Hard Rules single-source, **mọi thư mục top-level phải được nhắc trong GUIDEBOOK §2.2** (chống component mới trôi ngoài tài liệu — chính lỗi `kb_tools/` tụt 2 release).
 
+**Công cụ tiết kiệm token** (cách dùng và cấu hình: `README.md` §5.2–5.3):
+
+- `manifest-query.py` — lấy đúng entry trong manifest.
+- `citations.py` — kiểm trích dẫn `file:line` bằng git; liệt kê doc bị ảnh hưởng khi sync.
+- `sync-gate.py` — báo khi code đổi mà doc chưa đổi, theo `_meta/config/sync-map.yml`.
+- `audit-cache.py` — nhớ điểm Panel B; chỉ chấm lại khi doc hoặc rubric đổi.
+- `doc-size.py` — cảnh báo doc quá to, kể cả `CLAUDE.md` / `AGENTS.md`.
+- `manifest-patch.py` — sửa manifest từng mục mà không ghi lại cả file.
+
 ### 9.1. Test suite + CI gate — cái bảo vệ "deterministic"
 
 Panel A của `/kb-audit` quảng cáo là **deterministic, không LLM** (mục 4 nhóm B). Lời hứa đó

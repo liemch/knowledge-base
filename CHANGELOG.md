@@ -8,6 +8,20 @@
 
 ## [Unreleased]
 
+### Added
+- `scan-config.yml`: `ref`/`scan_ref` (quét một git ref) và `extract:` (quyền, job, bảng, topic, route web theo cấu hình).
+- `citations.py`, `sync-gate.py`, `audit-cache.py`, `manifest-query.py`, `doc-size.py`; `gen-knowledge.py --split-endpoints`.
+- `manifest-patch.py`: sửa manifest từng mục, giữ comment.
+
+### Changed
+- `/kb-audit` chỉ chấm lại doc đã đổi; sync chỉ mở doc bị ảnh hưởng.
+- `diff-manifest.py`: route trùng giữa nhiều service được so theo service sở hữu.
+
+### Fixed
+- Controller khai nhiều `[Route]` giờ liệt kê đủ endpoint.
+- Quyền nằm trong comment không còn bị quét.
+- `init-knowledge.sh` không còn thoát im lặng.
+
 ## [1.5.0] — 2026-07-11 — kb-graph, composed-permission scanner, ENGINE_CHANGED re-scan, gen run-log, folder/kit refactors
 
 ### Added

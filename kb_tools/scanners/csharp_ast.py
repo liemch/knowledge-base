@@ -136,14 +136,14 @@ def _iter_attributes(node):
                     yield a
 
 
-def _class_route_path(class_node, src: bytes) -> str:
-    """Class-level ``[Route("…")]`` template, or ``""``."""
-    for attr in _iter_attributes(class_node):
-        if _attribute_name(attr, src) == "Route":
-            val = _attribute_first_string_arg(attr, src)
-            if val is not None:
-                return val
-    return ""
+def _class_route_paths(class_node, src: bytes) -> list[str]:
+    """Every class-level ``[Route("…")]`` template — a controller may declare several."""
+    paths = [
+        val for attr in _iter_attributes(class_node)
+        if _attribute_name(attr, src) == "Route"
+        and (val := _attribute_first_string_arg(attr, src)) is not None
+    ]
+    return paths or [""]
 
 
 _TYPE_NODE_TYPES = {
@@ -193,7 +193,7 @@ def _assemble_route(route_prefix: str, ctrl_path: str, sub: str) -> str:
 
 def _scan_controller(class_node, src: bytes, route_prefix: str, rel: str,
                      inv: ServiceInventory) -> None:
-    ctrl_path = _class_route_path(class_node, src)
+    ctrl_paths = _class_route_paths(class_node, src)
     body = _child_named(class_node, "declaration_list")
     if body is None:
         return
@@ -205,10 +205,11 @@ def _scan_controller(class_node, src: bytes, route_prefix: str, rel: str,
             if verb is None:
                 continue
             sub = _attribute_first_string_arg(attr, src) or ""
-            full = _assemble_route(route_prefix, ctrl_path, sub)
-            name_node = method.child_by_field_name("name")
-            handler = _text(name_node, src) if name_node is not None else "?"
-            inv.endpoints.append(Endpoint(method=verb, path=full, handler=handler, file=rel))
+            for ctrl_path in ctrl_paths:
+                full = _assemble_route(route_prefix, ctrl_path, sub)
+                name_node = method.child_by_field_name("name")
+                handler = _text(name_node, src) if name_node is not None else "?"
+                inv.endpoints.append(Endpoint(method=verb, path=full, handler=handler, file=rel))
 
 
 def _scan_workers(class_node, src: bytes, worker_markers, rel: str,

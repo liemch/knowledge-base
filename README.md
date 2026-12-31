@@ -252,6 +252,35 @@ Two commands, a cited answer — versus opening the manifest and grepping featur
 
 ---
 
+### 5.2 Trỏ scanner vào dự án của bạn (`_meta/config/scan-config.yml`)
+
+- `ref: origin/<nhánh>` (hoặc `scan_ref` riêng cho một service): quét đúng commit đó qua bản xuất tạm,
+  không phụ thuộc nhánh đang checkout. Scanner không tự `git fetch`.
+- `extract:`: khai báo cách dự án viết quyền, job định kỳ, bảng DB, topic và route web. Ví dụ đủ khoá nằm trong
+  [`scan-config.example.yml`](./_meta/config/scan-config.example.yml). Không khai thì bỏ qua phần đó.
+
+### 5.3 Công cụ tiết kiệm token (chạy bằng script, không cần agent)
+
+| Lệnh | Trả lời câu hỏi |
+|------|-----------------|
+| `./_meta/scripts/manifest-query.py find <từ>` / `get <id>` | Mục nào trong manifest? (thay cho đọc cả file) |
+| `./_meta/scripts/citations.py check [doc]` | Trích dẫn `file:line` nào còn đúng, lệch dòng, đã sửa, mất file? |
+| `./_meta/scripts/citations.py impact` | Lần sync này cần mở doc nào? File nào đổi mà chưa doc nào nhắc? |
+| `./_meta/scripts/sync-gate.py <base> --repo ../<repo>` | Code đổi mà doc đã đổi theo chưa? (`--strict` để chặn) |
+| `./_meta/scripts/audit-cache.py plan` | `/kb-audit` cần chấm lại doc nào? |
+| `./_meta/scripts/doc-size.py` | Doc nào quá to, đọc tốn token? |
+| `./_meta/scripts/gen-knowledge.py --scan <json> --split-endpoints` | Chuyển bảng endpoint dài sang `services/generated/` |
+
+Cần cấu hình trước khi dùng:
+- `citations.py` so từ `scanned_at_commit` trong `_meta/state/kb-sync-state.yml` đến commit của lần quét mới nhất
+  (`_meta/snapshots/latest.json`), nên phải quét trước và phải chạy **trước** khi ghi mốc mới.
+- `sync-gate.py` cần `_meta/config/sync-map.yml` (copy từ
+  [`sync-map.example.yml`](./_meta/config/sync-map.example.yml) rồi sửa theo cấu trúc code). Muốn chặn MR thì gọi
+  trong CI của repo source; CI của KB không tự làm việc này.
+
+Giới hạn: `citations.py` chỉ kiểm vị trí trích dẫn, không biết câu mô tả đúng hay sai. Dòng đã sai từ trước mốc
+sync vẫn có thể được báo `ok`.
+
 ## 6. House rules
 
 > The authoritative Hard Rules for agents are in [`CLAUDE.md §6`](./CLAUDE.md#6-hard-rules-dont-violate). For human contributors, the short version:

@@ -172,6 +172,17 @@ _GRPC_SERVER_SIG_RE = re.compile(
 )
 
 
+def _controller_routes(text: str) -> "list[str]":
+    """Class-level route templates: those declared above the controller class."""
+    declaration = re.search(r"\bclass\s+\w*Controller\b", text)
+    header = text[: declaration.start()] if declaration else ""
+    routes = [m.group(1) or m.group(2) or "" for m in ATTR_ROUTE_RE.finditer(header)]
+    if not routes:  # unusual class name: keep the first route in the file
+        first = ATTR_ROUTE_RE.search(text)
+        routes = [first.group(1) or first.group(2) or ""] if first else [""]
+    return routes
+
+
 def scan_dotnet(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> ServiceInventory:
     inv = ServiceInventory(id=svc["id"], language="dotnet", path=svc["path"])
     route_prefix = svc.get("route_prefix") or _detect_dotnet_route_prefix(root)
@@ -183,23 +194,20 @@ def scan_dotnet(svc: dict, root: Path, ignore: Iterable[str], tuning: dict) -> S
         rel = str(cs.relative_to(root))
 
         if "Controller" in cs.name and ("[ApiController]" in text or "ControllerBase" in text):
-            controller_route = ATTR_ROUTE_RE.search(text)
-            ctrl_path = ""
-            if controller_route:
-                ctrl_path = controller_route.group(1) or controller_route.group(2) or ""
+            ctrl_paths = _controller_routes(text)
             for m in HTTP_VERB_RE.finditer(text):
                 verb = m.group(1).upper()
                 sub = m.group(2) or ""
-                effective_ctrl = ctrl_path
-                if effective_ctrl.startswith("/") or (route_prefix and effective_ctrl.startswith(route_prefix.strip("/"))):
-                    prefix_part = ""
-                else:
-                    prefix_part = route_prefix
-                full = "/".join(p.strip("/") for p in [prefix_part, effective_ctrl, sub] if p)
-                if full and not full.startswith("/"):
-                    full = "/" + full
                 handler = _nearest_method_name(text, m.end())
-                inv.endpoints.append(Endpoint(method=verb, path=full or "/", handler=handler, file=rel))
+                for ctrl_path in ctrl_paths:
+                    if ctrl_path.startswith("/") or (route_prefix and ctrl_path.startswith(route_prefix.strip("/"))):
+                        prefix_part = ""
+                    else:
+                        prefix_part = route_prefix
+                    full = "/".join(p.strip("/") for p in [prefix_part, ctrl_path, sub] if p)
+                    if full and not full.startswith("/"):
+                        full = "/" + full
+                    inv.endpoints.append(Endpoint(method=verb, path=full or "/", handler=handler, file=rel))
 
         # Worker detection: one Worker record per class that declares a worker
         # marker in its base-list (not just anywhere in the file text, so that

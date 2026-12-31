@@ -116,12 +116,21 @@ def _pair(endpoints: list[Endpoint], text: str) -> "Iterator[tuple[Endpoint, re.
     """
     verbs = list(HTTP_VERB_RE.finditer(text))
     start = 0
+    last: "tuple[str, int] | None" = None  # (handler, verb index)
+
+    def fits(endpoint: Endpoint, verb: re.Match) -> bool:
+        route = (verb.group(2) or "").strip("/")
+        return verb.group(1).upper() == endpoint.method and endpoint.path.endswith(route)
+
     for endpoint in endpoints:
+        # A controller with several [Route]s yields several endpoints per attribute.
+        if last and last[0] == endpoint.handler and fits(endpoint, verbs[last[1]]):
+            yield endpoint, verbs[last[1]]
+            continue
         for i in range(start, len(verbs)):
-            route = (verbs[i].group(2) or "").strip("/")
-            if verbs[i].group(1).upper() == endpoint.method and endpoint.path.endswith(route):
+            if fits(endpoint, verbs[i]):
                 yield endpoint, verbs[i]
-                start = i + 1
+                start, last = i + 1, (endpoint.handler, i)
                 break
 
 
