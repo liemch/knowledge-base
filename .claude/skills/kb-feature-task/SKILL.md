@@ -99,14 +99,15 @@ Cập nhật trong **`knowledge-base/`** (không phải repo source):
    (10 tiêu chí) hoặc cập nhật section bị đổi (API contract/flow/rule/edge-case). Mục business
    không suy từ code → `> TODO (cần Core/BA)`, không bịa. Thêm metadata header (`Source Commit`
    = `git rev-parse HEAD` repo nguồn).
-2. **Manifest** `_meta/manifest.yml#features`: thêm/cập nhật feature (id, bounded_context,
+2. Thêm mục mới bằng `./_meta/scripts/manifest-patch.py append` (xem `AUTOMATION.md` §5.4) thay vì đọc cả `manifest.yml`.
+   **Manifest** `_meta/manifest.yml#features`: thêm/cập nhật feature (id, bounded_context,
    owner_service, endpoints, permissions). Có REQ → `requirement_ids`. **Hỏi user duyệt trước
    khi append feature mới** (hard rule CLAUDE.md §6). Thêm `knowledge_anchors` trỏ feature doc
    (kèm marker `<!-- BEGIN: feature-<slug> -->` trong doc).
 3. **Service doc** `services/<id>.md`: KHÔNG hand-edit block `<!-- scan-* -->` (auto-managed);
    chỉ sửa section human (§1/§2/§9/§10) nếu cần. API mới → chạy lại scanner để regenerate block
    scan-endpoints.
-4. **Stable docs 00-14:** API/DB/flow/UI/permission đổi → cập nhật file tương ứng (vd
+4. **Stable docs 00-14** (grep heading rồi Read đúng đoạn, `AUTOMATION.md` §5.5): API/DB/flow/UI/permission đổi → cập nhật file tương ứng (vd
    `07-security-permissions.md` khi thêm permission key).
 5. **CHANGELOG** `[Unreleased]`: thêm 1 dòng.
 6. **test-guide.md + handoff.md:** mỗi AC trong plan.md có ≥1 TC; handoff đủ 7 mục (mục tiêu,

@@ -66,6 +66,8 @@ green — **no "complete" without green tests.**
 `/kb-feature-task` Phase 4 already updated the feature doc, manifest feature, service doc, and
 CHANGELOG. A REQ adds **four things `/kb-feature-task` does not do** — apply them now:
 
+Đọc/sửa theo `AUTOMATION.md` §5.4–5.5 (không Read cả manifest hay doc lớn).
+
 1. **`_meta/manifest.yml#features[<id>]`** — `requirement_ids: [REQ-NNNN]` is **mandatory** here
    (a feature from a REQ that is untraceable to it fails `/kb-review` check 8).
 2. **`09-requirements/backlog/REQ-NNNN-*.md`** — flip frontmatter `status: done`; add a `delivered:`

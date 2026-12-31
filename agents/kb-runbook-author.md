@@ -71,6 +71,8 @@ Show the user the alert↔runbook pairing before writing — a mislinked runbook
 
 ## 5. Register in the manifest
 
+After confirmation, append with `./_meta/scripts/manifest-patch.py append` (`AUTOMATION.md` §5.4) instead of reading the whole manifest.
+
 Use `_templates/runbook-entry.yml.template` and append to `_meta/manifest.yml#runbooks`. **Show the proposed YAML and confirm** before writing (CLAUDE.md §6):
 
 ```yaml

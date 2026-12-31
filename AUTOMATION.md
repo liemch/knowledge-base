@@ -303,6 +303,73 @@ method = "Employee.GetByUserName"
 # Client: tìm features có endpoint là "gRPC {method}" hoặc loop services có grpc_clients
 ```
 
+### 5.4. Cách GHI 1 entry vào manifest.yml (đừng Read+Edit cả file)
+
+Mọi thao tác đọc ở §5.1-5.3 lọc đúng 1 phần, không nạp cả `manifest.yml` vào
+context. Ghi cũng phải theo nguyên tắc đó. Trước đây các agent write-path
+(`kb-feature-task`, `kb-adr-author`, `kb-runbook-author`, `kb-generate`,
+`kb-init`) phải `Read` toàn bộ manifest rồi `Edit` — vì tool `Edit` bắt buộc
+`Read` trước — chi phí này tăng tuyến tính theo số service/feature/adr/runbook
+onboard. `./_meta/scripts/manifest-patch.py` giải quyết bằng text-surgery: chỉ
+patch đúng 1 entry, agent chỉ cần truyền JSON, không bao giờ thấy nội dung thô
+của file.
+
+```bash
+# Thêm 1 feature mới (vd dự án B2B CRM: tạo deal trong sales pipeline)
+./_meta/scripts/manifest-patch.py append --section features \
+  --json '{"id":"deal.create","bounded_context":"sales-pipeline","owner_service":"crm-service"}'
+
+# Sửa vài field của entry đã có (merge nông). Entry có comment bên trong sẽ bị từ chối:
+# update ghi lại cả entry nên comment sẽ mất — dùng Read(offset/limit) + Edit cho entry đó.
+./_meta/scripts/manifest-patch.py update --section features --id deal.create \
+  --json '{"description":"..."}'
+
+# Xoá 1 entry không cần nữa (vd service cũ bị deprecate, hoặc dọn seed khi onboard)
+./_meta/scripts/manifest-patch.py remove --section services --id legacy-billing-svc
+
+# Xem trước, không ghi file
+./_meta/scripts/manifest-patch.py append --section adrs --json '{...}' --dry-run
+```
+
+`--section` chỉ nhận 1 trong 8 key top-level dạng list-keyed-by-id: `services`,
+`bounded_contexts`, `features`, `external_dependencies`, `adrs`, `runbooks`,
+`data_entities`, `events`. Script tự validate qua `manifest.schema.json` trước
+khi ghi — sai schema hoặc trùng `id` (khi `append`) → abort, KHÔNG ghi gì.
+`diagrams` (keyed by `file`, không phải `id`) và `observability.*` (object
+lồng, không phải list) nằm ngoài phạm vi tool này — vẫn `Read`+`Edit` thủ công
+như cũ (ít rủi ro vì các trường này thường nhỏ, sửa từng field đơn lẻ).
+
+### 5.5. Cách ĐỌC/SỬA stable docs 00-14 + service doc lớn (đừng Read cả file)
+
+`manifest.yml` là YAML có `id` tách bạch từng entry nên patch được bằng script
+(§5.4). Các file 00-14 và `services/<id>.md` là **prose Markdown** (bảng +
+văn xuôi) — không có "entry" rời để viết script text-surgery tương tự, nhưng
+nguyên tắc vẫn giữ: **định vị đúng section trước khi đọc**, giống hệt cách
+`kb-explore` làm với code ("đừng `Read` cả file khi chưa biết symbol nằm dòng
+nào" — `agents/kb-explore.md`). Ở dự án thật, các file này KHÔNG nhỏ:
+`12-api-catalog.md` có thể 800+ dòng (phần lớn là bảng thủ công theo từng
+service, chỉ vài dòng anchor `scan-*`), `03-conventions.md` 1000+ dòng,
+`services/<id>.md` 700+ dòng (nửa file là section "human" §1/2/9/10 không nằm
+trong anchor). Read cả 1 trong các file này chỉ để sửa 1 bảng/1 section là
+đúng lỗi "nạp hết index" mà `manifest-patch.py` đã giải quyết ở phía manifest.
+
+Quy trình đúng:
+```bash
+# 1. Grep tìm đúng heading cần sửa, lấy line number — KHÔNG Read cả file trước
+grep -n '^### .*API' 12-api-catalog.md          # tìm heading service trong api-catalog
+grep -n '^## ' services/<id>.md                  # tìm section (§9 pitfalls, §10...) trong service doc
+grep -n '<từ khoá chủ đề>' 03-conventions.md      # tìm đúng đoạn convention cần tra
+
+# 2. Read CHỈ đoạn đó (offset/limit quanh line number vừa tìm, ~30-40 dòng đủ
+#    trùm 1 section/1 bảng con) — đây là bước bắt buộc trước Edit (Hard Rule
+#    "đọc trước khi sửa"), nhưng KHÔNG bắt buộc đọc TOÀN FILE để thoả rule đó.
+```
+
+Chỉ Read cả file khi thật sự cần hiểu toàn bộ ngữ cảnh (vd viết mới 1 service
+doc từ đầu, hoặc review tổng thể) — không phải mặc định cho mọi lần sửa 1
+phần nhỏ. Áp dụng ở: `.claude/skills/kb-feature-task/SKILL.md` Phase 4,
+`.claude/skills/kb-implement-from-req/SKILL.md` bước chuẩn bị context.
+
 ## 6. Cách read/write block với anchor markers
 
 ### 6.1. Đọc block

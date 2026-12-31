@@ -62,6 +62,8 @@ The `<!-- BEGIN: adr-NNNN -->` anchor is in the template body — keep it; `vali
 
 ## 4. Register in the manifest
 
+After confirmation, append with `./_meta/scripts/manifest-patch.py append` (`AUTOMATION.md` §5.4) instead of reading the whole manifest.
+
 Use `_templates/adr-entry.yml.template` as the shape and append to `_meta/manifest.yml#adrs`. **Show the user the proposed YAML and get confirmation** before writing (manifest features/ADRs need user review — CLAUDE.md §6). Typical entry:
 
 ```yaml
