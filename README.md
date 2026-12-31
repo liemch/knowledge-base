@@ -275,6 +275,7 @@ Two commands, a cited answer — versus opening the manifest and grepping featur
 | `./_meta/scripts/sync-gate.py <base> --repo ../<repo>` | Code đổi mà doc đã đổi theo chưa? (`--strict` để chặn) |
 | `./_meta/scripts/kb-task.py before/after` (chạy trong repo source) | KB biết gì về việc này? Code vừa sửa làm sai dòng KB nào? |
 | `./_meta/scripts/kb-task.py report` | Feature nào hay bị fix, code nào chưa có doc? (cho tech lead) |
+| `./_meta/scripts/kb-dashboard.py --open` | Trang tổng quan để xem: phần hay lỗi, tài liệu cần xem lại, REQ, tra cứu feature |
 | `./_meta/scripts/kb-update.py check` | KB base có cải tiến gì mới? (`/kb-update` để lấy về) |
 | `./_meta/scripts/audit-cache.py plan` | `/kb-audit` cần chấm lại doc nào? |
 | `./_meta/scripts/doc-size.py` | Doc nào quá to, đọc tốn token? |

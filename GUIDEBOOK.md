@@ -341,6 +341,7 @@ tạm không với tới được → **DỪNG hỏi**, KHÔNG tự migrate (mig
 - `citations.py` — kiểm trích dẫn `file:line` bằng git; liệt kê doc bị ảnh hưởng khi sync.
 - `sync-gate.py` — báo khi code đổi mà doc chưa đổi, theo `_meta/config/sync-map.yml`.
 - `kb-task.py` — trước khi code: quy tắc, file, bài học liên quan (`before`); sau khi code: dòng KB vừa sai (`after`); ghi bài học (`learn`); điểm yếu cho tech lead (`report`).
+- `kb-dashboard.py` — tạo một trang HTML chỉ để xem cho tech lead, PM, BA (`--open` mở luôn); số liệu theo lần `git fetch` gần nhất.
 - `kb-update.py` — ghép cải tiến từ KB base vào KB đã clone (`check`, `apply`, `pin`); nguồn ghi ở `_meta/config/kb-base.yml`.
 - `audit-cache.py` — nhớ điểm Panel B; chỉ chấm lại khi doc hoặc rubric đổi.
 - `doc-size.py` — cảnh báo doc quá to, kể cả `CLAUDE.md` / `AGENTS.md`.

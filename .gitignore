@@ -36,3 +36,6 @@ _sync/drive/outbound/state/prepared-uploads.json
 
 # Bản ghi run-log ĐANG MỞ giữa `gen-run-log.py start` và `end` (tạm; log bền là gen-runs.jsonl — VẪN commit)
 _meta/state/gen-run.current.json
+
+# Trang dashboard (kb-dashboard.py tạo lại bất cứ lúc nào; chứa tên commit và file của dự án)
+_meta/state/kb-dashboard.html

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge base</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e7e7e7;--bar:#257de0;--wash:#eef5fd;--warn:#fbb315}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#303030;--bar:#338ced;--wash:#1c2a3a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 2px}h3{font-size:14px;margin:18px 0 6px}
+p{margin:0}.muted{color:var(--ink2);font-size:13px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:20px}
+fieldset{border:0;margin:0;padding:0;display:flex;gap:4px}
+fieldset label{border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;background:var(--surface)}
+fieldset input{position:absolute;opacity:0}
+fieldset label:has(:checked){border-color:var(--bar);background:var(--wash);font-weight:600}
+fieldset label:has(:focus-visible),button:focus-visible,input:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.tile,section{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.tile{padding:14px 16px}.tile b{display:block;font-size:28px;line-height:1.2;font-weight:600}
+section{padding:20px;margin-top:16px}section>.muted{margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:13px;font-weight:500;color:var(--ink2);text-align:left}
+th,td{padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.tight{white-space:nowrap}
+.barcell{width:42%}.bar{display:flex;align-items:center;gap:8px;min-height:20px}
+.bar i{display:block;height:14px;min-width:2px;background:var(--bar);border-radius:0 4px 4px 0}
+tbody tr:hover{background:var(--wash)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.link{text-decoration:underline;text-decoration-color:var(--ink2);text-underline-offset:3px;overflow-wrap:anywhere}
+.more{margin-top:12px;border:1px solid var(--line);border-radius:6px;padding:5px 12px}
+.flag::before{content:"▲";color:var(--warn);margin-right:5px;font-size:11px}
+input[type=search]{width:100%;font:inherit;color:inherit;background:var(--page);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:8px}
+code{font:13px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+ul{margin:0;padding-left:18px}li{margin:3px 0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);width:min(820px,94vw);max-height:88vh;padding:22px}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.close{float:right;border:1px solid var(--line);border-radius:6px;padding:4px 12px;margin-left:12px}
+.answer{border-top:1px solid var(--line);padding:12px 0}.answer p{overflow-wrap:anywhere}.answer:first-child{margin-top:8px}
+.src{color:var(--ink2);font-size:13px}#answers:not(.full) .src{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts .more{margin:0}
+textarea{width:100%;height:150px;margin-top:10px;font:13px/1.5 ui-monospace,Consolas,monospace;color:inherit;background:var(--page);border:1px solid var(--line);border-radius:8px;padding:10px}
+@media (max-width:700px){.tiles{grid-template-columns:1fr 1fr}.barcell{width:32%}}
+@media print{body{background:#fff}.more,fieldset,input[type=search]{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1 id="title"></h1><p class="muted" id="when"></p></div>
+  <fieldset id="range" aria-label="Khoảng thời gian"></fieldset>
+</header>
+<div class="tiles" id="tiles"></div>
+<p class="muted" id="sources"></p>
+<section><h2>Hỏi quy tắc nghiệp vụ</h2>
+  <p class="muted">Gõ câu hỏi hoặc từ khóa. Kết quả là nguyên văn trong KB, không phải AI trả lời.</p>
+  <input type="search" id="ask" aria-label="Hỏi quy tắc nghiệp vụ" placeholder="Ví dụ: số bản cứng tối đa bao nhiêu ký tự">
+  <label class="muted"><input type="checkbox" id="src"> Hiện dẫn chiếu code</label><div id="answers" aria-live="polite"></div></section>
+<section><h2>Phần hay phải sửa lỗi</h2>
+  <p class="muted">Số commit sửa lỗi chạm vào code mà tài liệu feature nhắc tới. Một commit có thể tính cho vài feature. Bấm tên để xem chi tiết.</p><div id="fixes"></div></section>
+<section><h2>Tài liệu cần xem lại</h2>
+  <p class="muted">Đoạn code được trích dẫn đã đổi hoặc không còn từ lần đồng bộ KB gần nhất. Nội dung có thể vẫn đúng, cần người đọc lại.</p><div id="stale"></div></section>
+<section><h2>Yêu cầu (REQ)</h2><p class="muted" id="reqnote"></p><div id="reqs"></div></section>
+<section><h2>Tra cứu feature</h2>
+  <p class="muted">Gõ tên, từ nghiệp vụ, API hoặc tên file.</p>
+  <input type="search" id="q" aria-label="Tìm feature" placeholder="Ví dụ: phụ lục, hóa đơn, /customer/get"><div id="found"></div></section>
+<section><h2>Code hay đổi nhưng chưa có tài liệu</h2>
+  <p class="muted">File đổi từ 3 commit trở lên mà KB không nhắc tới.</p><div id="hot"></div></section>
+</main>
+<dialog id="detail" aria-labelledby="dname"></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+// Every value goes in as text: titles and paths come from other people's commits.
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k !== null && k !== undefined));
+  return e;
+}
+const muted = t => el("p", {className: "muted"}, t);
+const byDoc = new Map(D.features.filter(f => f.doc).map(f => [f.doc, f]));
+const fold = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+const vnDay = d => d.slice(0, 10).split("-").reverse().join("/");
+const today = new Date(D.generated.slice(0, 10) + "T00:00:00Z").getTime();
+const REQ = {draft: "Nháp", reviewing: "Đang xem xét", approved: "Đã duyệt", "in-development": "Đang làm", done: "Đã xong",
+  verified: "Đã kiểm chứng", rejected: "Từ chối", archived: "Lưu trữ"};
+const WHY = {changed: "code đã đổi", missing: "không thấy trong code", "out-of-range": "số dòng vượt quá file"};
+let days = 30;
+const open = new Set();
+const recent = () => D.commits.filter(c => (today - Date.parse(c.day + "T00:00:00Z")) / 864e5 < days);
+
+function table(id, heads, rows, limit, empty) {
+  const box = $(id);
+  box.replaceChildren();
+  if (!rows.length) return box.append(muted(empty));
+  const shown = open.has(id) ? rows : rows.slice(0, limit);
+  box.append(el("div", {className: "scroll"}, el("table", {},
+    el("thead", {}, el("tr", {}, ...heads.map(h => el("th", {scope: "col", className: h[1] || ""}, h[0])))),
+    el("tbody", {}, ...shown.map(r => el("tr", {}, ...r.map((c, i) => el("td", {className: heads[i][1] || ""}, c))))))));
+  if (rows.length > limit) box.append(el("button", {className: "more", onclick: () => { open.has(id) ? open.delete(id) : open.add(id); draw(); }},
+    open.has(id) ? "Thu gọn" : `Xem cả ${rows.length} dòng`));
+}
+const nameOf = (label, f) => f ? el("button", {className: "link", onclick: () => detail(f)}, label) : label;
+
+function copyable(text) {
+  const b = el("button", {title: "Bấm để chép"}, el("code", {}, text));
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); b.title = "Đã chép"; b.append(" ✓"); setTimeout(() => b.lastChild.remove(), 1200); }
+    catch { getSelection().selectAllChildren(b); }
+  };
+  return b;
+}
+function list(title, items, max) {
+  if (!items.length) return [];
+  const rest = items.length - max;
+  return [el("h3", {}, `${title} (${items.length})`), el("ul", {}, ...items.slice(0, max).map(i => el("li", {}, i)),
+    rest > 0 ? el("li", {className: "muted"}, `và ${rest} mục nữa`) : null)];
+}
+// Prompts carry ids and paths only: a commit title is text from outside and must not instruct an agent.
+const where = `Knowledge base là thư mục ${D.kb}, đặt cạnh các repo code. Đọc CLAUDE.md ở đó trước.`;
+const PROMPTS = {
+  start: f => `${where}\n\nTôi sắp sửa hoặc thêm chức năng ở feature "${f.title}" (${f.doc || f.name}).\nViệc cần làm: <ghi yêu cầu ở đây>\n\n` +
+    `1. Trong repo code, chạy: python3 ../${D.kb}/_meta/scripts/kb-task.py before "${f.title.replace(/["\`$\\]/g, "")}" "<tên class hoặc API>"\n` +
+    `2. Tóm tắt quy tắc và bài học liên quan. Yêu cầu trái với quy tắc thì hỏi tôi trước.\n3. Nêu cách làm, tôi đồng ý mới sửa code.\n4. Sửa xong chạy kb-task.py after và báo các dòng KB bị sai.`,
+  review: (doc, s) => `${where}\n\nXem lại ${doc}: code được trích dẫn ở các dòng sau đã đổi hoặc không còn từ lần đồng bộ KB gần nhất.\n` +
+    s.map(x => `- Dòng ${x.line}: ${x.cited} (${WHY[x.status]})`).join("\n") +
+    `\n\nĐối chiếu từng dòng với code hiện tại trên nhánh ${[...new Set(D.sources.map(x => x.ref))].join(", ")}. Dòng nào còn đúng thì nói còn đúng. Dòng nào sai thì đề xuất câu sửa kèm dẫn chứng. Tôi đồng ý mới sửa file. Không commit.`,
+  learn: (f, fixes) => `${where}\n\nRút bài học từ các lần sửa lỗi của feature "${f.title}" (${f.doc}).\nCommit cần đọc:\n` +
+    fixes.slice(0, 30).map(c => `- ${c.repo} ${c.sha}`).join("\n") +
+    `\n\nDùng git show để đọc từng commit. Tìm lỗi lặp lại hoặc bẫy mà đọc code không thấy ngay, tối đa 5 bài học. Mỗi bài một câu: tình huống, hậu quả, cách tránh, kèm commit làm chứng. ` +
+    `Lỗi chỉ xảy ra một lần và không có gì đáng nhớ thì bỏ qua.\nCho tôi duyệt từng câu. Câu nào tôi đồng ý mới ghi bằng:\npython3 ${D.kb}/_meta/scripts/kb-task.py learn ${f.name} "<bài học>" --ref <commit>`,
+};
+function ask(label, make) {
+  const button = el("button", {className: "more"}, label);
+  button.onclick = async () => {
+    const text = make(), old = $("prompt");
+    if (old) old.remove();
+    const area = el("textarea", {id: "prompt", readOnly: true, value: text, ariaLabel: "Yêu cầu cho AI"});
+    button.parentElement.after(area);
+    area.select();
+    let copied = document.execCommand("copy");  // works where the clipboard API is refused
+    if (!copied) try { await navigator.clipboard.writeText(text); copied = true; } catch { /* the text stays selected */ }
+    button.textContent = copied ? "Đã chép ✓" : "Chưa chép được, bấm Ctrl+C";
+    setTimeout(() => button.textContent = label, 2500);
+  };
+  return button;
+}
+function detail(f) {
+  const box = $("detail"), fixes = recent().filter(c => c.fix && c.docs.includes(f.doc)).sort((x, y) => y.day.localeCompare(x.day));
+  box.replaceChildren(
+    el("button", {className: "close", onclick: () => box.close()}, "Đóng"),
+    el("h2", {id: "dname"}, f.title),
+    el("p", {className: "muted"}, [f.services.join(", "), f.ids.join(", ")].filter(Boolean).join(" · ")),
+    ...f.about.map(a => el("p", {}, a)),
+    el("h3", {}, "Chép yêu cầu cho AI"),
+    el("div", {className: "acts"}, ask("Bắt đầu sửa hoặc thêm chức năng", () => PROMPTS.start(f)),
+      D.stale[f.doc] ? ask("Xem lại tài liệu", () => PROMPTS.review(f.doc, D.stale[f.doc])) : null,
+      f.doc && fixes.length ? ask("Rút bài học từ các lần sửa lỗi", () => PROMPTS.learn(f, fixes)) : null),
+    ...list("Tài liệu", f.doc ? [copyable(f.doc)] : [], 1),
+    ...list("Bài học", f.lessons.map(l => l.slice(2)), 20),
+    ...list("Trích dẫn cần xem lại", (D.stale[f.doc] || []).map(s => el("span", {}, `Dòng ${s.line}: `, el("code", {}, s.cited), ` (${WHY[s.status]})`)), 15),
+    ...list(`Sửa lỗi trong ${days} ngày`, fixes.map(c => el("span", {}, `${vnDay(c.day)} `, el("code", {}, c.sha), ` ${c.title}`)), 30),
+    ...list("Yêu cầu", f.reqs, 20),
+    ...list("API", f.endpoints.map(copyable), 30),
+    ...list("File code liên quan", f.code.map(copyable), 30));
+  if (!box.open) box.showModal();
+  box.scrollTop = 0;
+}
+
+function draw() {
+  const commits = recent(), fixes = commits.filter(c => c.fix), per = new Map(), hot = new Map();
+  for (const c of fixes) for (const d of c.docs) per.set(d, (per.get(d) || 0) + 1);
+  for (const c of commits) for (const n of c.uncited) { const k = `${c.repo}/${n}`; hot.set(k, (hot.get(k) || 0) + 1); }
+  const lessons = D.features.reduce((n, f) => n + f.lessons.length, 0), stale = Object.entries(D.stale);
+  $("tiles").replaceChildren(...[[D.features.length, "Feature trong KB"], [fixes.length, `Commit sửa lỗi, ${days} ngày`],
+    [stale.length, "Tài liệu cần xem lại"], [lessons, "Bài học đã ghi"]].map(([v, l]) => el("div", {className: "tile"}, el("b", {}, v.toLocaleString("vi")), l)));
+
+  const ranked = [...per].filter(([d]) => byDoc.has(d)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), top = ranked.length ? ranked[0][1] : 1;
+  table("fixes", [["Feature"], ["Commit sửa lỗi", "barcell"], ["Bài học", "num"]], ranked.map(([d, n]) => {
+    const f = byDoc.get(d), bar = el("i"); bar.style.width = `${n / top * 85}%`;
+    return [nameOf(f.name, f), el("div", {className: "bar", title: `${n} commit sửa lỗi`}, bar, String(n)),
+      f.lessons.length ? String(f.lessons.length) : el("span", {className: "flag"}, "chưa có")];
+  }), 10, "Không có commit sửa lỗi nào trong khoảng này.");
+
+  table("stale", [["Tài liệu"], ["Trích dẫn cần xem"], ["Số chỗ", "num"], ["Cho AI"]], stale.sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([d, s]) =>
+    [byDoc.has(d) ? nameOf(d, byDoc.get(d)) : copyable(d), el("span", {}, ...s.slice(0, 3).flatMap((x, i) => [i ? el("br") : null, `Dòng ${x.line}: `, el("code", {}, x.cited), ` (${WHY[x.status]})`])), String(s.length), el("div", {}, el("div", {}, ask("Chép yêu cầu", () => PROMPTS.review(d, s))))]),
+    10, D.sources.length ? "Không có trích dẫn nào bị ảnh hưởng." : "Chưa kiểm được vì không thấy repo code cạnh KB.");
+
+  const live = D.reqs.filter(r => ["approved", "in-development", "done", "verified"].includes(r.status)), bare = live.filter(r => !r.tested).length;
+  $("reqnote").textContent = D.reqs.length ? `${D.reqs.length} REQ, ${live.length} đã duyệt trở đi, trong đó ${bare} chưa ghi test trong traceability-matrix.md.` : "";
+  table("reqs", [["Mã"], ["Tên"], ["Trạng thái"], ["Tiêu chí", "num"], ["Test"]], D.reqs.map(r =>
+    [copyable(r.id), r.title, REQ[r.status] || r.status, String(r.ac), r.tested ? "Có" : live.includes(r) ? el("span", {className: "flag"}, "chưa ghi") : "chưa cần"]), 15, "Chưa có REQ nào.");
+
+  table("hot", [["File"], ["Commit", "num"]], [...hot].filter(h => h[1] > 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, c]) => [copyable(n), String(c)]), 10, "Không có file nào.");
+  search();
+}
+const index = D.features.map(f => [f, fold([f.name, f.title, ...f.ids, ...f.about, ...f.services, ...f.endpoints, ...f.reqs, ...f.code].join(" "))]);
+function search() {
+  const words = fold($("q").value.normalize("NFC")).split(/\s+/).filter(Boolean);
+  const hits = index.filter(([, t]) => words.every(w => t.includes(w))).map(([f]) => f);
+  table("found", [["Feature"], ["Mô tả"], ["Service", "tight"]], hits.map(f => [nameOf(f.name, f), f.about[0] || f.title, f.services.join(", ")]), 8, "Không tìm thấy feature nào.");
+}
+// Business questions: rare words weigh more, neighbouring words found together weigh most.
+const SHORT = {"HĐ": "hợp đồng", PL: "phụ lục", KH: "khách hàng", NV: "nhân viên", NVKD: "nhân viên kinh doanh", "SĐT": "số điện thoại",
+  MST: "mã số thuế", "KTV": "kỹ thuật viên", DV: "dịch vụ", TT: "thanh toán"};
+// Marks go after the letters in one order, so "hủy" and "huỷ" are the same word but "trùng" and "trung" are not.
+const marked = w => { const d = w.toLowerCase().normalize("NFD"); return d.replace(/[\u0300-\u036f]/g, "") + (d.match(/[\u0300-\u036f]/g) || []).sort().join(""); };
+const tokens = (s, how) => (s.normalize("NFC").replace(/[\p{L}\p{N}_]+/gu, w => Object.hasOwn(SHORT, w) ? SHORT[w] : w).match(/[\p{L}\p{N}_]+/gu) || []).map(how);
+const lines = D.rules.map(([doc, line, section, text]) => {
+  const f = byDoc.get(doc), about = `${f ? f.title + " " + f.name : ""} ${section}`, join = (s, how) => ` ${tokens(s, how).join(" ")} `, flat = join(text, fold);
+  return {doc, line, section, text, f, plain: [flat, join(about, fold)], exact: [join(text, marked), join(about, marked)], size: flat.length,
+    old: (D.stale[doc] || []).some(s => s.line === line)};
+});
+function rankLines(query) {
+  const accented = fold(query) !== query.normalize("NFC").toLowerCase(), key = accented ? "exact" : "plain";
+  const all = tokens(query, accented ? marked : fold), words = [...new Set(all)], pairs = all.slice(1).map((w, i) => `${all[i]} ${w}`);
+  const weigh = t => { const n = lines.reduce((k, l) => k + l[key][0].includes(` ${t} `), 0); return n ? Math.log(1 + lines.length / n) : 0; };
+  const terms = [...words.map(w => [` ${w} `, weigh(w)]), ...pairs.map(p => [` ${p} `, weigh(p) * 1.5])].filter(t => t[1]);
+  const total = terms.reduce((n, t) => n + t[1], 0);
+  if (!total) return [];
+  const hits = lines.map(l => [l, terms.reduce((n, [t, w]) => n + (l[key][0].includes(t) ? w : l[key][1].includes(t) ? w * .4 : 0), 0) / total
+    * (1 - Math.min(l.size, 1200) / 3600) * (/rule|edge|quy tắc/i.test(l.section) || !l.f ? 1.15 : 1)]).filter(x => x[1] > .25).sort((a, b) => b[1] - a[1]);
+  return hits.filter(x => x[1] > hits[0][1] * .55).slice(0, 30).map(x => x[0]);
+}
+const CITED = /(\s*\((?:\s*[,;·+]?\s*`[^`]*(?:\.(?:cs|tsx?|jsx?|py|java|kt|go|dart|sql|json|ya?ml)\b|:\d)[^`]*`)+\s*\))/g;
+function prose(text) {
+  return text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").split(CITED).flatMap((part, i) => i % 2 ? [el("span", {className: "src"}, part.replaceAll("`", ""))]
+    : part.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map(x => x.startsWith("**") && x.length > 4 ? el("b", {}, x.slice(2, -2).replaceAll("`", "")) : /^`.+`$/.test(x) ? el("code", {}, x.slice(1, -1)) : x));
+}
+let shownAnswers = 6;
+function answer() {
+  const query = $("ask").value.trim(), box = $("answers");
+  box.classList.toggle("full", $("src").checked);
+  box.replaceChildren();
+  if (query.length < 2) return;
+  const hits = rankLines(query);
+  if (!hits.length) return box.append(el("div", {className: "answer"}, muted("KB chưa có câu nào khớp. Thử từ khác, hoặc hỏi dev rồi nhờ ghi lại vào KB.")));
+  box.append(...hits.slice(0, shownAnswers).map(l => el("div", {className: "answer"}, el("p", {}, ...prose(l.text)),
+    el("p", {className: "muted"}, l.f ? nameOf(l.f.title, l.f) : l.doc, ` · ${l.section} · ${l.doc}:${l.line}`),
+    l.old ? el("p", {className: "flag"}, "Code liên quan đã đổi sau khi ghi câu này. Hỏi lại dev trước khi dùng.") : null)));
+  if (hits.length > shownAnswers) box.append(el("button", {className: "more", onclick: () => { shownAnswers = 30; answer(); }}, "Xem thêm"));
+}
+let waiting;
+$("ask").oninput = () => { clearTimeout(waiting); waiting = setTimeout(() => { shownAnswers = 6; answer(); }, 150); };
+$("src").onchange = answer;
+document.title = `KB ${D.project}`;
+$("title").textContent = `Knowledge base ${D.project}`;
+$("when").textContent = `Tạo lúc ${D.generated.slice(11)} ngày ${vnDay(D.generated)}`;
+$("sources").textContent = [...D.sources.map(s => `${s.repo} (${s.ref}): code tới ${vnDay(s.day)}, ` +
+  (s.behind === null ? "chưa có mốc đồng bộ KB" : s.behind ? `${s.behind} commit sau lần đồng bộ KB` : "KB đã đồng bộ")),
+  ...D.absent.map(n => `Không thấy repo ${n} cạnh KB, số liệu thiếu phần này`)].join(" · ");
+$("range").append(...[7, 30, 90].map(n => el("label", {}, el("input", {type: "radio", name: "days", checked: n === days, onchange: () => { days = n; draw(); }}), `${n} ngày`)));
+$("q").oninput = () => { open.delete("found"); search(); };
+$("detail").onclick = e => { if (e.target === $("detail")) $("detail").close(); };
+draw();
+</script>
+</body>
+</html>

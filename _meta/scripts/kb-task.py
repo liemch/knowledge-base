@@ -376,29 +376,66 @@ def learn(root: Path, feature: str, text: str, ref: str, today: str) -> str:
     return f"saved to {path.relative_to(root).as_posix()}"
 
 
-def report(root: Path, found: "list[Service]", days: int) -> str:
-    cited: "dict[str, set[str]]" = defaultdict(set)  # base name → feature docs
+@dataclass
+class Commit:
+    sha: str
+    day: str
+    title: str
+    repo: str
+    docs: "set[str]"  # feature docs citing a file it changed
+    uncited: "list[str]"  # source files no doc cites
+
+    @property
+    def is_fix(self) -> bool:
+        return bool(re.match(r"(?:fix|bugfix|hotfix)\b", self.title))
+
+
+def head(service: Service) -> str:
+    """Tip of the branch the KB scans, so a feature branch checked out here changes nothing."""
+    for ref in (service.ref, "HEAD"):
+        try:
+            return git(service.path, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
+        except ValueError:
+            continue
+    raise ValueError(f"no commit in {service.path}")
+
+
+def activity(root: Path, found: "list[Service]", days: int) -> "list[Commit]":
+    cited: "dict[str, set[str]]" = defaultdict(set)  # base name → docs
     for doc in docs(root):
         for m in citations((root / doc).read_text(encoding="utf-8")):
             cited[m[1].rsplit("/", 1)[-1]].add(doc)
-    fixes: "dict[str, set[str]]" = defaultdict(set)
-    hot: "Counter[str]" = Counter()
+    out = []
     for service in found:
-        log = git(service.path, "log", "--no-merges", f"--since={days} days ago", "--name-only", "--format=\x01%h %s")
+        log = git(service.path, "-c", "core.quotepath=false", "log", "--no-merges", f"--since={days} days ago", "--name-only",
+                  "--format=\x01%h %cs %s", head(service))
         for entry in log.split("\x01")[1:]:
-            title, *names = [x for x in entry.splitlines() if x]
+            first, *names = [x for x in entry.splitlines() if x]
+            sha, day, title = (first.split(" ", 2) + [""])[:3]
+            commit = Commit(sha, day, title, service.path.name, set(), [])
             for name in names:
                 if not SOURCE_RE.search(name) or _TEST_RE.search(name):
                     continue
-                users = {d for d in cited[name.rsplit("/", 1)[-1]] if d.startswith("docs/features/")}
-                if not cited[name.rsplit("/", 1)[-1]]:
-                    hot[f"{service.path.name}/{name}"] += 1
-                if re.match(r"\w+ (?:fix|bugfix|hotfix)\b", title) and len(users) <= MAX_AMBIGUOUS:
-                    for doc in users:
-                        fixes[doc].add(title.split()[0])
+                known = cited.get(name.rsplit("/", 1)[-1], set())
+                users = {d for d in known if d.startswith("docs/features/")}
+                if not known:
+                    commit.uncited.append(name)
+                if len(users) <= MAX_AMBIGUOUS:
+                    commit.docs |= users
+            out.append(commit)
+    return out
+
+
+def report(root: Path, found: "list[Service]", days: int) -> str:
+    fixes: "Counter[str]" = Counter()
+    hot: "Counter[str]" = Counter()
+    for commit in activity(root, found, days):
+        hot.update(f"{commit.repo}/{name}" for name in commit.uncited)
+        if commit.is_fix:
+            fixes.update(commit.docs)
+    ranked = sorted(fixes.items(), key=lambda kv: (-kv[1], kv[0]))
     out = [f"## Features fixed most often ({days} days)"]
-    ranked = sorted(fixes.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-    out += [f"- {Path(d).stem}: {len(c)} fix commit(s), {len(lessons(root, d))} lesson(s) recorded" for d, c in ranked[:10]] or ["- none"]
+    out += [f"- {Path(d).stem}: {n} fix commit(s), {len(lessons(root, d))} lesson(s) recorded" for d, n in ranked[:10]] or ["- none"]
     out += ["", "## Code that keeps changing but no KB doc mentions"]
     out += [f"- {n} ({c} commits)" for n, c in hot.most_common(10) if c >= 3] or ["- none"]
     return "\n".join(out)
