@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Iterator
 
 from ..fsutil import read_text, walk_files
 from ..inventory import Endpoint, ServiceInventory, WebRoute, Worker
@@ -100,18 +100,29 @@ def _permissions(inv: ServiceInventory, files: dict[str, str], spec: dict) -> No
         endpoints = by_file.get(rel)
         if not endpoints:
             continue
-        # The detector emits one endpoint per verb attribute, in source order.
-        verbs = list(HTTP_VERB_RE.finditer(text))
-        if len(verbs) != len(endpoints):
-            inv.notes.append(f"permission per endpoint skipped (verb count mismatch): {rel}")
-            continue
         class_at = _CLASS_RE.search(text)
         class_level = _keys_in(text[:class_at.start()], pattern, template, consts) if class_at else []
-        for endpoint, verb in zip(endpoints, verbs):
+        for endpoint, verb in _pair(endpoints, text):
             found = class_level + _keys_in(_attribute_block(text, verb.start()), pattern, template, consts)
             if found:
                 endpoint.permission = ", ".join(sorted(set(found)))
     inv.permissions = sorted(keys)
+
+
+def _pair(endpoints: list[Endpoint], text: str) -> "Iterator[tuple[Endpoint, re.Match]]":
+    """Match endpoints to verb attributes by method and route, in source order.
+
+    The detector may skip an attribute (e.g. code under ``#if``), so counting is not enough.
+    """
+    verbs = list(HTTP_VERB_RE.finditer(text))
+    start = 0
+    for endpoint in endpoints:
+        for i in range(start, len(verbs)):
+            route = (verbs[i].group(2) or "").strip("/")
+            if verbs[i].group(1).upper() == endpoint.method and endpoint.path.endswith(route):
+                yield endpoint, verbs[i]
+                start = i + 1
+                break
 
 
 # ── scheduled jobs ─────────────────────────────────────────────────────────

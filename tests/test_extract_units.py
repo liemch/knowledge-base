@@ -8,7 +8,8 @@ import pytest
 
 from kb_tools.fsutil import checkout_ref
 from kb_tools.scan import scan_all
-from kb_tools.scanners.extract import parse_routes
+from kb_tools.inventory import Endpoint, ServiceInventory
+from kb_tools.scanners.extract import _permissions, parse_routes
 
 CONFIG = r"""
 code_root: ".."
@@ -115,6 +116,15 @@ def test_link_leaving_the_repo_is_skipped(workspace):
 def test_unknown_ref_is_refused(workspace):
     with pytest.raises(ValueError), checkout_ref(workspace.parent / "api", "origin/nope"):
         pass
+
+
+def test_permission_stays_on_its_endpoint_when_the_detector_skips_one():
+    text = '[HttpPost("a")]\n[Needs(Act.ADD, "X")]\nvoid A() {}\n\n[HttpPost("b")]\n[Needs(Act.DEL, "Y")]\nvoid B() {}\n'
+    endpoint = Endpoint(method="POST", path="/api/b", handler="B", file="c.cs")
+    inv = ServiceInventory(id="s", language="dotnet", path=".", endpoints=[endpoint])
+    spec = {"attribute_regex": r"Needs\(Act\.(?P<action>\w+),\s*(?P<codes>[^)]*)\)"}
+    _permissions(inv, {"c.cs": text}, spec)
+    assert endpoint.permission == "Y:DEL"
 
 
 def test_routes_nest_and_skip_wrappers():
