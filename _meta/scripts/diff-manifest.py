@@ -139,18 +139,19 @@ def _claimed(manifest: dict, key: str, services: "set[str]") -> "set[tuple[str, 
 
 
 def diff_scoped(claimed: "set[tuple[str, str]]", scanned: "set[tuple[str, str]]") -> "dict[str, list[str]]":
-    """Compare per service, so a route documented for one does not hide another's."""
+    """The owner only matters for a route that several services expose; otherwise
+    a feature may list a route of another service (a portal listing API calls)."""
     names = [item for _, item in scanned]
     shared = {item for item in names if names.count(item) > 1}
 
     def label(owner: str, item: str) -> str:
         return f"{item}  [{owner}]" if owner and item in shared else item
 
-    matched = {(s, i) for s, i in scanned if (s, i) in claimed or ("", i) in claimed}
-    stale = {
-        (o, i) for o, i in claimed
-        if not ((o, i) in scanned if o else any(i == x for _, x in scanned))
-    }
+    def covers(owner: str, item: str, service: str) -> bool:
+        return item not in shared or owner in ("", service)
+
+    matched = {(s, i) for s, i in scanned if any(x == i and covers(o, i, s) for o, x in claimed)}
+    stale = {(o, i) for o, i in claimed if not any(x == i and covers(o, i, s) for s, x in scanned)}
     return {
         "in_code_not_in_manifest": sorted(label(*p) for p in scanned - matched),
         "in_manifest_not_in_code": sorted(label(*p) for p in stale),

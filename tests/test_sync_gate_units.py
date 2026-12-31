@@ -71,3 +71,10 @@ def test_owner_that_is_not_a_scanned_service_matches_any():
     manifest = {"features": [{"owner_service": "some-module", "endpoints": ["GET /x", "GET /gone"]}]}
     out = drift.diff(manifest, _scan(api=["/x"]))["endpoints"]
     assert out["matches"] == ["GET /x"] and out["in_manifest_not_in_code"] == ["GET /gone"]
+
+
+def test_portal_feature_may_list_an_api_route():
+    manifest = {"features": [{"owner_service": "web", "endpoints": ["GET /x"]}]}
+    out = drift.diff(manifest, _scan(api=["/x"], web=[]))["endpoints"]
+    assert out["matches"] == ["GET /x"]
+    assert out["in_code_not_in_manifest"] == out["in_manifest_not_in_code"] == []
