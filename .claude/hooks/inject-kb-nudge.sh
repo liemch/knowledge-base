@@ -40,4 +40,6 @@ echo "$KB_REL/ FIRST: $KB_REL/_meta/scripts/doc-read.py find <word>, then get <d
 echo "(routing table in $KB_REL/CLAUDE.md). Read sections, not whole docs."
 echo "Do NOT grep/search source for what the KB already documents — read source only when the"
 echo "KB is silent, or to verify code (the source of truth) still matches a doc."
+echo "Changing code? Before: python3 $KB_REL/_meta/scripts/kb-task.py before \"<business term>\" \"<identifier>\""
+echo "After: python3 $KB_REL/_meta/scripts/kb-task.py after  (KB lines the change makes wrong)."
 exit 0

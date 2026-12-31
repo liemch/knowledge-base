@@ -312,6 +312,8 @@ mk_settings() {  # mk_settings <out-abs> <PreToolUse-Bash-hook.sh>...  — setti
      truth) còn khớp doc. Kèm bảng ngắn *repo → KB doc* (`<KBDIR>/services/<id>.md`). (Khối nhắc này
      cũng được bơm tự động: `inject-kb-routing.sh` ở đầu mỗi phiên + `inject-kb-nudge.sh` mỗi prompt —
      CLAUDE.md là bản chính thức.)
+   - *Khi sửa code* — chép [`_templates/source-agents-snippet.md`](../../../_templates/source-agents-snippet.md)
+     (thay `{{KBDIR}}`), cho cả `CLAUDE.md`/`AGENTS.md` của từng repo.
    - *Service / repo map* — bảng `repo | stack | path | KB doc`.
    - *Subagents & skills (router)* — phân biệt rõ HAI nhóm:
      - **Dùng được ngay tại root** (đã symlink): agents `kb-explore`, `kb-navigator`.

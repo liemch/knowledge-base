@@ -273,6 +273,8 @@ Two commands, a cited answer — versus opening the manifest and grepping featur
 | `./_meta/scripts/citations.py stamp <doc>…` | Đưa `Source Commit` của doc đã xem lại về commit vừa sync |
 | `./_meta/scripts/citations.py impact` | Lần sync này cần mở doc nào? File nào đổi mà chưa doc nào nhắc? |
 | `./_meta/scripts/sync-gate.py <base> --repo ../<repo>` | Code đổi mà doc đã đổi theo chưa? (`--strict` để chặn) |
+| `./_meta/scripts/kb-task.py before/after` (chạy trong repo source) | KB biết gì về việc này? Code vừa sửa làm sai dòng KB nào? |
+| `./_meta/scripts/kb-task.py report` | Feature nào hay bị fix, code nào chưa có doc? (cho tech lead) |
 | `./_meta/scripts/audit-cache.py plan` | `/kb-audit` cần chấm lại doc nào? |
 | `./_meta/scripts/doc-size.py` | Doc nào quá to, đọc tốn token? |
 | `./_meta/scripts/gen-knowledge.py --scan <json> --split-endpoints` | Chuyển bảng endpoint dài sang `services/generated/` |

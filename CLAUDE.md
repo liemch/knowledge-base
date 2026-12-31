@@ -49,6 +49,7 @@ Before answering a question, identify which file(s) hold the answer:
 
 ```bash
 ./_meta/scripts/manifest-query.py find <word>        # which feature / service / ADR
+./_meta/scripts/kb-task.py before "<term>" "<term>"   # before a code change: rules, code, lessons
 ./_meta/scripts/doc-read.py find <word> [<word>]     # which section of which doc
 ./_meta/scripts/doc-read.py outline <doc>            # sections + token cost
 ./_meta/scripts/doc-read.py get <doc> <heading>      # only that section

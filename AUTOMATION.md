@@ -134,6 +134,12 @@ flowchart TB
 - KHÔNG auto-merge PR — luôn human review.
 - Conflict scenario C/E → bắt buộc human merge thủ công, không tự ý overwrite.
 
+### 3.0. Dev gõ yêu cầu trực tiếp (không có REQ)
+
+Agent tự chạy `kb-task.py before` trước khi code và `kb-task.py after` khi xong, theo
+[`_templates/source-agents-snippet.md`](_templates/source-agents-snippet.md) trong `AGENTS.md` của repo source.
+REQ đã duyệt có liên quan sẽ tự hiện trong kết quả `before`. Tech lead xem `kb-task.py report`.
+
 ### 3.1. Tách URD/PRD thành REQ
 
 `/kb-analyze-req`: tài liệu gốc nằm ở `09-requirements/sources/<slug>.md`, mỗi AC trích nguyên văn mục nguồn.

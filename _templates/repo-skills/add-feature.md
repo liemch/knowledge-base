@@ -17,12 +17,14 @@ flow: repo-skill
 1. **Read the stack profile** `./.claude/stack-profile.md` — layout, conventions, "How to add", Verify cmd.
 2. **Confirm the owning service** (avoid building in the wrong place): from the KB, `cd ../<KBDIR>` and run
    `/kb-which-service <feature>` (or read `_meta/manifest.yml`). Note the `owner_service` + bounded context.
+   Run `../<KBDIR>/_meta/scripts/kb-task.py before "<term>" "<identifier>"`: rules, code, past lessons.
 3. **Locate before editing** — dispatch the `kb-explore` agent (read-only, fan-out ≤4) to find the
    analogous existing feature in THIS repo and the exact files/layers to touch (cite `path:line`).
 4. **Implement in this repo** following the profile's "How to add a feature" steps + the repo's conventions.
    Add the test the profile prescribes (happy path + one edge case).
 5. **Verify** — run `/verify` (or the profile's `## Verify` command). Must be green before syncing docs.
 6. **Sync the knowledge base** (write only inside `../<KBDIR>/`):
+   - Run `../<KBDIR>/_meta/scripts/kb-task.py after` here and correct every line under "Likely wrong".
    - Update the free-form sections of `../<KBDIR>/services/<owner_service>.md` (NOT `scan-*` anchors).
    - Propose the manifest feature entry → **show the user, get approval** before appending to
      `../<KBDIR>/_meta/manifest.yml#features` (CLAUDE.md §6); add a `docs/features/<slug>.md` if warranted.

@@ -87,7 +87,8 @@ def main(argv: "list[str] | None" = None) -> int:
         print(f"⚠ {item['source']} changed ({len(item['files'])}): " + ", ".join(item["files"][:5]))
         print(f"    review: {', '.join(item['docs'])}")
     if not missing:
-        print(f"✓ KB matches the {len(source)} changed source file(s)")
+        print(f"✓ No sync-map rule broken by the {len(source)} changed source file(s)")
+        print("  This checks file types only; `kb-task.py after` finds the KB lines a change makes wrong.")
     return 1 if missing and args.strict else 0
 
 

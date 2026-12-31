@@ -16,12 +16,14 @@ flow: repo-skill
 1. **Read the stack profile** `./.claude/stack-profile.md` — layout, conventions, Verify cmd.
 2. **Find the feature + its docs** — from the KB read `_meta/manifest.yml` for the feature owning this
    endpoint/behavior and its `knowledge_anchors` / `docs/features/<slug>.md` (so you know what the docs claim).
+   Run `../<KBDIR>/_meta/scripts/kb-task.py before "<term>" "<identifier>"`: rules, code, past lessons.
 3. **Locate the code** — dispatch `kb-explore` (read-only, ≤4) to pin the exact files/functions that
    implement the current behavior (cite `path:line`); read them before editing.
 4. **Change in this repo** following the conventions; **update/extend the tests** to cover the new behavior
    (do not delete assertions to make it pass).
 5. **Verify** — run `/verify` (profile's `## Verify`). Green before syncing docs.
 6. **Update the knowledge base** (write only inside `../<KBDIR>/`):
+   - Run `../<KBDIR>/_meta/scripts/kb-task.py after` here and correct every line under "Likely wrong".
    - Update the affected free-form sections of `../<KBDIR>/services/<owner_service>.md`.
    - In `../<KBDIR>/docs/features/<slug>.md`: bump `Source Commit` to the repo's new HEAD and add a
      `## Changelog` row describing the change (point at the workdoc/PR if any).

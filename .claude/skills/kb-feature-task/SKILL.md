@@ -61,7 +61,9 @@ Không bỏ phase nào. Cập nhật `todos.md` trước & sau mỗi phase.
 2. **Copy template 5 file** từ `_templates/workdocs/YYYY-MM-DD-ticket-feature-slug/` (plan.md,
    todos.md, log.md, test-guide.md, handoff.md) sang folder mới.
    > Lưu ý: template KB này có **5 file** (kèm `log.md`) — khác bản kb-template cũ (4 file).
-3. **Kiểm feature doc:** có `docs/features/<slug>.md`? → `doc-read.py outline` rồi `get` mục liên quan
+3. **Tra KB:** trong repo source chạy `kb-task.py before "<cụm từ>" "<class/API>"`. Yêu cầu trái với quy tắc
+   tìm được → hỏi user trước khi code. Dòng có ⚠ thì tin code.
+4. **Kiểm feature doc:** có `docs/features/<slug>.md`? → `doc-read.py outline` rồi `get` mục liên quan
    (Business Rules, Edge Cases, Code Map); đừng đọc cả file, bỏ qua Changelog. Chưa có →
    ghi nhận "feature doc: NEWLY CREATED" trong plan.md, sẽ tạo ở Phase 4 theo `docs/benchmark.md`.
 
@@ -102,7 +104,9 @@ Cập nhật trong **`knowledge-base/`** (không phải repo source):
    = `git rev-parse HEAD` repo nguồn).
 > **Gọn theo tầng:** mỗi task chỉ cập nhật doc chi tiết (`services/`, `docs/features/`, doc 00-14 liên quan).
 > Catalog do script sinh (`12-api-catalog.md`, `services/generated/`) làm mới khi sync, không sửa tay theo từng MR.
-> Kiểm còn thiếu gì: `./_meta/scripts/sync-gate.py <base> --repo ../<repo>` (luật ở `_meta/config/sync-map.yml`).
+> Dòng KB nào vừa sai: `kb-task.py after` (chạy trong repo source); sửa hết mục "Likely wrong". Điều code không
+> thể hiện mà user đã xác nhận → `kb-task.py learn <feature> "…" --ref <ticket>`.
+> Loại doc nào còn thiếu: `./_meta/scripts/sync-gate.py <base> --repo ../<repo>` (luật ở `_meta/config/sync-map.yml`).
 
 2. Tra mục có sẵn bằng `./_meta/scripts/manifest-query.py find <từ khoá>` / `get <id>`. Thêm mục mới bằng `./_meta/scripts/manifest-patch.py append` (xem `AUTOMATION.md` §5.4) thay vì đọc cả `manifest.yml`.
    **Manifest** `_meta/manifest.yml#features`: thêm/cập nhật feature (id, bounded_context,
