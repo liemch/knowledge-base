@@ -20,6 +20,7 @@ import math
 import re
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
@@ -104,7 +105,14 @@ def current_repo(root: Path, given: "Path | None") -> "Path | None":
 
 def snapshot(repo: Path) -> str:
     """A commit holding the tracked working tree. `stash create` touches neither files nor the stash list."""
-    return git(repo, "stash", "create").strip() or git(repo, "rev-parse", "HEAD").strip()
+    for wait in (0.3, 0.7, 1.5, 3.0, 0.0):
+        try:
+            return git(repo, "stash", "create").strip() or git(repo, "rev-parse", "HEAD").strip()
+        except ValueError as exc:  # an editor or a second agent holds the lock for a moment
+            if "index.lock" not in str(exc) or not wait:
+                raise
+            time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def compare(service: Service, current: str) -> "Repo | None":

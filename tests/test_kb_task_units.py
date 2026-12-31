@@ -122,3 +122,19 @@ def test_unknown_repo_and_base_are_errors(work, capsys, tmp_path):
 def test_long_sentence_is_cut_into_pairs():
     assert task.phrases(["sửa số bản cứng"]) == ["sửa số", "số bản", "bản cứng"]
     assert task.phrases(["số bản cứng", "HardCopyNo"]) == ["số bản cứng", "hardcopyno"]
+
+
+def test_a_short_git_lock_is_waited_for(work, monkeypatch):
+    lock = work[1] / ".git/index.lock"
+    _write(work[1], ["class Changed {}"])
+    lock.write_text("", encoding="utf-8")
+    monkeypatch.setattr(task.time, "sleep", lambda _: lock.unlink(missing_ok=True))
+    assert task.snapshot(work[1]) != _git(work[1], "rev-parse", "HEAD")
+
+
+def test_a_lock_that_stays_is_an_error(work, monkeypatch):
+    _write(work[1], ["class Changed {}"])
+    (work[1] / ".git/index.lock").write_text("", encoding="utf-8")
+    monkeypatch.setattr(task.time, "sleep", lambda _: None)
+    with pytest.raises(ValueError, match="index.lock"):
+        task.snapshot(work[1])
