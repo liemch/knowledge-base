@@ -18,3 +18,7 @@
 Run any script with `--help` for usage. All scripts resolve the KB root by walking up to the `CLAUDE.md` + `_meta/manifest.yml` sentinels (`kb_tools/roots.py`) — they work from any CWD.
 
 `manifest-patch.py` — append/update/remove một mục trong `manifest.yml` mà không đọc cả file (`AUTOMATION.md` §5.4).
+
+`manifest-query.py` — tìm/lấy đúng entry trong `manifest.yml`, không đọc cả file.
+
+`audit-cache.py` — `/kb-audit` chỉ chấm lại doc đã đổi, doc có code trích dẫn đã đổi, hoặc khi rubric đổi.

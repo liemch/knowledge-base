@@ -86,6 +86,11 @@ Sync Gate: Changelog PASS (services/ticket.md:88) · Source Commit FAIL (service
 - [INSUFFICIENT n<min_sample] nếu N < min_sample → toàn Panel B là INDICATIVE
 ```
 
+## 1a. Doc đã cached
+
+Nếu prompt kèm danh sách `cached` (từ `audit-cache.py plan`): **KHÔNG Read** các doc đó, dùng đúng kết quả
+được giao (đánh dấu `cached`). Chỉ chấm các doc trong danh sách `judge`.
+
 ## 1b. Shard mode — chấm Panel B SONG SONG (khi KB nhiều doc)
 
 Skill điều phối (`/kb-audit` Step 2, `/kb-generate` Bước 6, `/kb-upgrade` Bước 2a/2d)

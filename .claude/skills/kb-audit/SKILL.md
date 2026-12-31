@@ -41,6 +41,23 @@ Script đọc chuẩn từ `_meta/benchmark/kb-expectations.yml`, chấm 9 check
 > manifest có 35 feature mà mới 3 cái có `docs/features/`. Cái đó cần Opus đọc từng file —
 > đó là việc của Panel B. Một audit chỉ-Panel-A là **chưa hoàn chỉnh**.
 
+**Chấm tăng dần (mặc định).** Trước khi dispatch, chạy:
+
+```bash
+./_meta/scripts/audit-cache.py plan        # thêm --all khi user muốn chấm lại toàn bộ
+```
+
+- Chỉ giao cho judge các doc ở dòng `judge`. Doc `cached` lấy nguyên điểm cũ vào bảng (đánh dấu `cached`),
+  **không** mở lại. Gồm cả 00-14: Pass G dùng kết quả cached cho file không đổi.
+- `judge = 0` → bỏ phần chấm per-doc; Pass G + Task 5 vẫn chạy.
+- Sau khi gộp kết quả, ghi lại điểm vừa chấm:
+
+```bash
+echo '{"services/api.md": {"result": "9.5 PASS", "note": "<lý do ngắn>"}}' | ./_meta/scripts/audit-cache.py record
+```
+
+Đếm số doc cho việc chia shard theo danh sách `judge`, không theo tổng số doc.
+
 Dispatch subagent `agents/kb-benchmark-judge.md` (read-only). Agent trả về:
 - **Panel B (content)** — mỗi `services/*.md` + `docs/features/*.md` chấm 10/10 theo `docs/benchmark.md`, mỗi điểm **bắt buộc `.reason` + citation `file:line`**.
 - **Pass G (KB-wide completeness)** — đi TỪNG file taxonomy 00-14 + đối chiếu manifest features ↔ `docs/features/` thật + service doc + **agent-context** (`.claude/`+`CLAUDE.md` ở workspace root/repos, Phần 6 checklist — N/A nếu SOURCE-ABSENT), theo rubric `docs/completeness-checklist.md`. Trả **danh sách "còn thiếu gì"** + **REQUIRED FIXES xếp ưu tiên** (next-action để hoàn thiện). Đây là phần trả lời câu "KB cần làm gì thêm".

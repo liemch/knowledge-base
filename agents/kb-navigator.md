@@ -38,8 +38,8 @@ If the question spans more than one file, **start at `_meta/manifest.yml`** — 
 
 ```bash
 # example: find which files a feature/service touches
-yq eval '.features[] | select(.id == "<id>") | .knowledge_files' _meta/manifest.yml 2>/dev/null
-yq eval '.services[] | select(.id == "<id>") | .knowledge_files' _meta/manifest.yml 2>/dev/null
+./_meta/scripts/manifest-query.py find <từ khoá>   # 1 dòng/entry
+./_meta/scripts/manifest-query.py get <id>          # đúng 1 entry
 ```
 
 ## 2. Locate the exact section

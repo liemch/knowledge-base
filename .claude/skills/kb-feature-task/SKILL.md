@@ -99,7 +99,7 @@ Cập nhật trong **`knowledge-base/`** (không phải repo source):
    (10 tiêu chí) hoặc cập nhật section bị đổi (API contract/flow/rule/edge-case). Mục business
    không suy từ code → `> TODO (cần Core/BA)`, không bịa. Thêm metadata header (`Source Commit`
    = `git rev-parse HEAD` repo nguồn).
-2. Thêm mục mới bằng `./_meta/scripts/manifest-patch.py append` (xem `AUTOMATION.md` §5.4) thay vì đọc cả `manifest.yml`.
+2. Tra mục có sẵn bằng `./_meta/scripts/manifest-query.py find <từ khoá>` / `get <id>`. Thêm mục mới bằng `./_meta/scripts/manifest-patch.py append` (xem `AUTOMATION.md` §5.4) thay vì đọc cả `manifest.yml`.
    **Manifest** `_meta/manifest.yml#features`: thêm/cập nhật feature (id, bounded_context,
    owner_service, endpoints, permissions). Có REQ → `requirement_ids`. **Hỏi user duyệt trước
    khi append feature mới** (hard rule CLAUDE.md §6). Thêm `knowledge_anchors` trỏ feature doc

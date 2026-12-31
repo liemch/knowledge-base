@@ -29,7 +29,12 @@ Extract the feature description, entity name, endpoint, or domain term from the 
 
 ### Step 2 — Resolve from the manifest
 
-Look up in this order:
+Look up in this order. **Do not Read the whole manifest** — query it:
+
+```bash
+./_meta/scripts/manifest-query.py find <word> [<word>]   # one line per matching entry
+./_meta/scripts/manifest-query.py get <id>               # full entry
+```
 
 1. **`_meta/manifest.yml#features[]`** — does any feature `id`, `description`, or `endpoints[]` match the query? Return the feature's `owner_service` + `bounded_context`.
 2. **`_meta/manifest.yml#bounded_contexts[]`** — does any aggregate name match the query? Return that BC's `owner_service`.
