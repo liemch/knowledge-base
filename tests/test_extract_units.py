@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from kb_tools.fsutil import checkout_ref
-from kb_tools.scan import scan_all
 from kb_tools.inventory import Endpoint, ServiceInventory
+from kb_tools.scan import scan_all
 from kb_tools.scanners.extract import _permissions, parse_routes
 
 CONFIG = r"""
