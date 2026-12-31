@@ -72,6 +72,11 @@ def test_check_tells_apart_moved_changed_missing_and_past_the_end(kb):
     assert report["counts"]["ok"] == 1
 
 
+def test_naming_patterns_are_not_citations():
+    text = "`*.service.ts` `{Name}Command.cs` `<Name>Dto.cs` `*Dialog.tsx` `.spec.ts` but `.../Pay.cs:3`"
+    assert [m.group(0) for m in cite.citations(text)] == [".../Pay.cs:3"]
+
+
 def test_impact_lists_only_affected_docs_and_uncited_changes(kb):
     result = cite.impact(kb, cite.load_repos(kb))
     assert list(result["docs"]) == ["docs/features/pay.md"]

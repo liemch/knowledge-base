@@ -104,6 +104,15 @@ def load_repos(root: Path) -> "list[Repo]":
     return repos
 
 
+def citations(text: str) -> "list[re.Match[str]]":
+    """Real citations only: `*.service.ts` or `{Name}Command.cs` are naming patterns."""
+    return [
+        m for m in CITATION_RE.finditer(text)
+        if not m.group(1).rsplit("/", 1)[-1].startswith(".")
+        and text[max(m.start() - 1, 0): m.start()] not in ("*", "}", ">", "]", "{", "<")
+    ]
+
+
 def candidates(repos: "list[Repo]", cited: str) -> "list[tuple[Repo, str]]":
     """Files a citation may point at; a partial path narrows by suffix."""
     tail = re.split(r"(?:\.\.\.|…)/?", cited)[-1].lstrip("./")
@@ -143,7 +152,8 @@ def status_of(repos: "list[Repo]", cited: str, first: "int | None", last: "int |
 def docs(root: Path) -> "list[str]":
     return sorted({
         p.relative_to(root).as_posix()
-        for pattern in DOC_GLOBS for p in root.glob(pattern) if p.name != "README.md"
+        for pattern in DOC_GLOBS for p in root.glob(pattern)
+        if p.name != "README.md" and not p.name.startswith("_")
     })
 
 
@@ -153,7 +163,7 @@ def check(root: Path, repos: "list[Repo]", only: "list[str] | None" = None) -> d
         text = (root / doc).read_text(encoding="utf-8")
         counts: dict[str, int] = {}
         problems = []
-        for m in CITATION_RE.finditer(text):
+        for m in citations(text):
             cited, first, last = m.group(1), m.group(2), m.group(3)
             status, where = status_of(repos, cited, int(first) if first else None, int(last) if last else None)
             counts[status] = counts.get(status, 0) + 1
@@ -174,7 +184,7 @@ def impact(root: Path, repos: "list[Repo]") -> dict:
     for doc in docs(root):
         text = (root / doc).read_text(encoding="utf-8")
         hits: set[str] = set()
-        for cited in {m.group(1) for m in CITATION_RE.finditer(text)}:
+        for cited in {m.group(1) for m in citations(text)}:
             found = candidates(repos, cited)
             # A vague base name (index.tsx) would pull in every doc: skip it.
             if len(found) > MAX_AMBIGUOUS:
