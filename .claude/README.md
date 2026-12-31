@@ -39,6 +39,7 @@
     ├── kb-sync-knowledge/SKILL.md      (pull Drive docx/xlsx → 09-requirements/ — see _sync/drive/inbound/RUNBOOK.md)
     ├── kb-analyze-req/SKILL.md         (URD/PRD → REQ nháp có trích nguồn; tác động khi BA sửa — /kb-analyze-req)
     ├── kb-update/SKILL.md              (kéo cải tiến từ KB base về KB đã clone — /kb-update)
+    ├── kb-dashboard/SKILL.md           (tạo và mở trang tổng quan với dữ liệu mới — /kb-dashboard)
     └── kb-which-service/SKILL.md       (route a question to the owning service via manifest — /kb-which-service)
 ```
 

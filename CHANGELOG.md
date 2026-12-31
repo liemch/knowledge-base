@@ -9,6 +9,7 @@
 ## [Unreleased]
 
 ### Added
+- `/kb-dashboard`: lấy dữ liệu mới, tạo và mở trang tổng quan rồi tóm tắt; `kb-dashboard.py` có thêm `--fetch`.
 - `kb-dashboard.py`: trang HTML tổng quan (phần hay sửa lỗi, tài liệu cần xem lại, REQ, tra cứu feature), ô hỏi quy tắc nghiệp vụ cho BA và nút chép yêu cầu cho AI. `kb-task.py report` nay đọc nhánh KB quét thay vì nhánh đang mở.
 - `kb-task.py` tự thử lại khi editor hoặc agent khác đang giữ khoá git của repo source.
 - `/kb-update` + `kb-update.py`: KB đã clone kéo được cải tiến từ base về, kể cả khi có `origin` riêng; `init-knowledge.sh` tự ghi nguồn vào `_meta/config/kb-base.yml`.

@@ -119,3 +119,25 @@ def test_works_without_source_repos(kb, tmp_path):
 def test_missing_manifest_is_an_error(tmp_path, capsys):
     assert dash.main(["--root", str(tmp_path)]) == 2
     assert "✗" in capsys.readouterr().err
+
+
+def test_fetch_brings_new_commits_and_leaves_the_checkout_alone(kb, tmp_path, capsys):
+    api, origin = tmp_path / "api", tmp_path / "origin"
+    subprocess.run(["git", "clone", "-q", str(api), str(origin)], check=True)
+    subprocess.run(["git", "-C", str(api), "remote", "add", "origin", str(origin)], check=True)
+    (kb / "_meta/config").mkdir()
+    (kb / "_meta/config/scan-config.yml").write_text("services:\n  - {id: api, ref: origin/main}\n", encoding="utf-8")
+    before = _commit(api, {"Local.cs": "x"}, "wip")
+    new = _commit(origin, {"Pay.cs": "z"}, "fix(pay): from a colleague")
+    (api / "Pay.cs").write_text("unsaved work", encoding="utf-8")
+    assert dash.main(["--root", str(kb), "--fetch"]) == 0
+    assert "could not fetch" not in capsys.readouterr().out
+    assert dash.collect(kb, "now")["sources"][0]["commit"] == new[:8]
+    assert (api / "Pay.cs").read_text(encoding="utf-8") == "unsaved work"
+    assert subprocess.run(["git", "-C", str(api), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip() == before
+
+
+def test_fetch_offline_still_makes_the_page(kb, capsys):
+    assert dash.main(["--root", str(kb), "--fetch"]) == 0  # this repo has no remote
+    assert "could not fetch api" in capsys.readouterr().out
+    assert (kb / dash.OUT).exists()

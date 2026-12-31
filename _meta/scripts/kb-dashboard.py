@@ -3,20 +3,24 @@
 kb-dashboard.py — One read-only HTML page showing the state of the KB, for the tech lead, PM and BA.
 
 Usage:
-    ./_meta/scripts/kb-dashboard.py [--out FILE] [--open]
+    ./_meta/scripts/kb-dashboard.py [--fetch] [--out FILE] [--open]
 
 Shows the features fixed most often, docs whose cited code changed, requirements, and a feature
-lookup. Reads the KB and the local source repos as last fetched; writes only the page. The page
-holds commit titles and file names of the project: it is git-ignored, share it with care.
+lookup. Reads the KB and the local source repos as last fetched (`--fetch` updates them first, without
+touching files or branches); writes only the page. The page holds commit titles and file names of
+the project: it is git-ignored, share it with care.
 """
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import json
+import os
 import re
+import subprocess
 import sys
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from types import ModuleType
@@ -43,6 +47,7 @@ PAGE = Path(__file__).with_suffix(".html")
 OUT = "_meta/state/kb-dashboard.html"
 DAYS = 90
 MAX_CODE = 60
+FETCH_SECONDS = 60
 # Written for people who know the business, unlike API lists and code maps.
 RULE_DOCS = ("00-glossary.md", "04-business-domain.md")
 RULE_SECTIONS = re.compile(r"business (?:rules?|intent)|main flow|edge cases|actors|quy tắc|nghiệp vụ|luồng chính", re.IGNORECASE)
@@ -168,6 +173,23 @@ def features(root: Path, manifest: dict, code: "dict[str, list[str]]") -> "list[
     return list(out.values())
 
 
+def fetch(repo: Path) -> bool:
+    """Update the remote branches of one repo. Never asks for a password: offline means the old data is used."""
+    try:
+        return subprocess.run(["git", "-C", str(repo), "fetch", "--quiet", "origin"], capture_output=True, timeout=FETCH_SECONDS,
+                              stdin=subprocess.DEVNULL,
+                              env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def fetch_all(root: Path) -> "list[str]":
+    """Names of the source repos that could not be updated."""
+    paths = sorted({s.path for s in task.services(root, None)})
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return [p.name for p, ok in zip(paths, pool.map(fetch, paths)) if not ok]
+
+
 def collect(root: Path, now: str) -> dict:
     manifest = yaml.safe_load((root / "_meta/manifest.yml").read_text(encoding="utf-8")) or {}
     found = task.services(root, None)
@@ -202,11 +224,13 @@ def main(argv: "list[str] | None" = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--root", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=None, help=f"page to write (default: {OUT})")
+    parser.add_argument("--fetch", action="store_true", help="first get new commits of the source repos")
     parser.add_argument("--open", action="store_true", help="open the page in the browser")
     args = parser.parse_args(argv)
     root = (args.root or kb_root(Path(__file__).resolve())).resolve()
     out = (args.out or root / OUT).resolve()
     try:
+        old = fetch_all(root) if args.fetch else []
         data = collect(root, datetime.now().strftime("%Y-%m-%d %H:%M"))
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(page(data), encoding="utf-8", newline="\n")
@@ -217,6 +241,8 @@ def main(argv: "list[str] | None" = None) -> int:
           f"{sum(c['fix'] for c in data['commits'])} fix commits in {DAYS} days, {len(data['reqs'])} REQ")
     for name in data["absent"]:
         print(f"⚠ source repo {name} is not next to the KB: its history is missing from the page")
+    for name in old:
+        print(f"⚠ could not fetch {name} (offline, VPN or sign-in?): the page uses its last fetched commits")
     if args.open:
         webbrowser.open(out.as_uri())
     return 0

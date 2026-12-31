@@ -32,7 +32,7 @@ Run any script with `--help` for usage. All scripts resolve the KB root by walki
 
 `kb-task.py` — chạy trong repo source: `before` (KB biết gì), `after` (dòng KB vừa sai), `learn` (ghi bài học), `report` (điểm yếu cho tech lead).
 
-`kb-dashboard.py` + `kb-dashboard.html` — trang tổng quan chỉ để xem; chạy lại để cập nhật. Không commit file kết quả.
+`kb-dashboard.py` + `kb-dashboard.html` — trang tổng quan chỉ để xem; chạy lại để cập nhật (`--fetch` lấy commit mới của repo source trước). Không commit file kết quả.
 
 `kb-update.py` — ghép cải tiến từ KB base vào KB đã clone: `check` (có gì mới), `apply` (áp trên nhánh riêng), `pin` (ghi mốc).
 
