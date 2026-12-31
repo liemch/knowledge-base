@@ -2,7 +2,7 @@
 
 > **Reference for agent workflows** (anchor markers, manifest, CHANGELOG, workdocs, REQ lifecycle).
 > Start at [`CLAUDE.md`](./CLAUDE.md) (agents) or [`README.md`](./README.md) (humans) before diving into this file.
-> **MUST** be read before any task that touches anchors, manifests, or the CHANGELOG.
+> Read the section for what you are changing, not the whole file: `./_meta/scripts/doc-read.py outline AUTOMATION.md`.
 
 ## 1. Tài nguyên tự động hóa hiện có (Phase 1)
 
@@ -355,15 +355,13 @@ trong anchor). Read cả 1 trong các file này chỉ để sửa 1 bảng/1 sec
 
 Quy trình đúng:
 ```bash
-# 1. Grep tìm đúng heading cần sửa, lấy line number — KHÔNG Read cả file trước
-grep -n '^### .*API' 12-api-catalog.md          # tìm heading service trong api-catalog
-grep -n '^## ' services/<id>.md                  # tìm section (§9 pitfalls, §10...) trong service doc
-grep -n '<từ khoá chủ đề>' 03-conventions.md      # tìm đúng đoạn convention cần tra
-
-# 2. Read CHỈ đoạn đó (offset/limit quanh line number vừa tìm, ~30-40 dòng đủ
-#    trùm 1 section/1 bảng con) — đây là bước bắt buộc trước Edit (Hard Rule
-#    "đọc trước khi sửa"), nhưng KHÔNG bắt buộc đọc TOÀN FILE để thoả rule đó.
+./_meta/scripts/doc-read.py find <từ khoá> [<từ khoá>]   # mục nào của doc nào, kèm số dòng
+./_meta/scripts/doc-read.py outline <doc>                # các mục + số token mỗi mục
+./_meta/scripts/doc-read.py get <doc> <tên mục>          # chỉ in mục đó
 ```
+
+Trước khi Edit, Read đúng đoạn đó (offset/limit theo số dòng `L…` trong outline).
+Hard Rule "đọc trước khi sửa" không bắt đọc toàn file.
 
 Chỉ Read cả file khi thật sự cần hiểu toàn bộ ngữ cảnh (vd viết mới 1 service
 doc từ đầu, hoặc review tổng thể) — không phải mặc định cho mọi lần sửa 1

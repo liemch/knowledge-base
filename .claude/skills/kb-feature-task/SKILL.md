@@ -61,7 +61,8 @@ Không bỏ phase nào. Cập nhật `todos.md` trước & sau mỗi phase.
 2. **Copy template 5 file** từ `_templates/workdocs/YYYY-MM-DD-ticket-feature-slug/` (plan.md,
    todos.md, log.md, test-guide.md, handoff.md) sang folder mới.
    > Lưu ý: template KB này có **5 file** (kèm `log.md`) — khác bản kb-template cũ (4 file).
-3. **Kiểm feature doc:** có `docs/features/<slug>.md`? → đọc lấy behavior/AC/rule. Chưa có →
+3. **Kiểm feature doc:** có `docs/features/<slug>.md`? → `doc-read.py outline` rồi `get` mục liên quan
+   (Business Rules, Edge Cases, Code Map); đừng đọc cả file, bỏ qua Changelog. Chưa có →
    ghi nhận "feature doc: NEWLY CREATED" trong plan.md, sẽ tạo ở Phase 4 theo `docs/benchmark.md`.
 
 ## Phase 2 — Explore Codebase (KHÔNG MCP)

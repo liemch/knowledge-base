@@ -9,6 +9,7 @@
 ## [Unreleased]
 
 ### Added
+- `doc-read.py`: đọc đúng một mục của doc (`outline`, `get`, `find`) thay vì cả file.
 - `doctor.sh`: kiểm tra máy đã đủ điều kiện chạy KB chưa (Python, thư viện, hook có chặn thật không, symlink).
 - `citations.py` kiểm cả file cấu hình (`.yml`, `.json`); lệnh `stamp`; `services/README.md` tự điền bảng service; `sync-map` mẫu có file CI.
 - `scan-config.yml`: `ref`/`scan_ref` (quét một git ref) và `extract:` (quyền, job, bảng, topic, route web theo cấu hình).
@@ -16,6 +17,7 @@
 - `manifest-patch.py`: sửa manifest từng mục, giữ comment.
 
 ### Changed
+- Agent đọc theo mục thay vì cả doc; `CLAUDE.md` gọn hơn; `/kb-generate` và `/kb-upgrade` tách phần INIT, MIGRATE, tag-based ra file riêng.
 - `/kb-audit` chỉ chấm lại doc đã đổi; sync chỉ mở doc bị ảnh hưởng.
 - `diff-manifest.py`: route trùng giữa nhiều service được so theo service sở hữu.
 

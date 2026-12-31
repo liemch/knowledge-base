@@ -313,7 +313,7 @@ def _kit_xref_source_files() -> list[Path]:
         files += sorted(agents_dir.glob("*.md"))
     skills_dir = ROOT / ".claude" / "skills"
     if skills_dir.is_dir():
-        files += sorted(skills_dir.glob("*/SKILL.md"))
+        files += sorted(skills_dir.glob("*/*.md"))
     for extra in (".claude/README.md", ".claude/skills/README.md", "CLAUDE.md",
                   "AGENTS.md", "AUTOMATION.md", "GUIDEBOOK.md"):
         p = ROOT / extra

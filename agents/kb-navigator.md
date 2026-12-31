@@ -44,11 +44,12 @@ If the question spans more than one file, **start at `_meta/manifest.yml`** — 
 
 ## 2. Locate the exact section
 
-Don't read whole files when a heading will do. Grep for the heading/anchor, then read that slice:
+Don't read whole files when a section will do:
 
 ```bash
-grep -rn '^#\{1,4\} ' <file>.md         # list headings
-grep -rni '<keyword>' --include='*.md' --exclude-dir=.git .   # find where a term lives
+./_meta/scripts/doc-read.py find <keyword> [<keyword>]   # file:line § heading for each match
+./_meta/scripts/doc-read.py outline <doc>                # sections + token cost
+./_meta/scripts/doc-read.py get <doc> <heading>          # only that section
 ```
 
 Prefer the canonical doc over a passing mention. A term *defined* in `00-glossary.md` outranks the same word used in a flow.

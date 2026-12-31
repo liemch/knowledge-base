@@ -111,7 +111,7 @@ Run `./scripts/init-knowledge.sh --help` for all flags. Pass nothing for an inte
 | [`tests/`](./tests/) | Deterministic pytest suite (golden fixtures, AST-vs-regex parity, upgrade-safety, cross-file-sync) — guards Panel A's "no-LLM" determinism |
 | [`pyproject.toml`](./pyproject.toml) | Packaging for `kb_tools` + shared `pytest` / `ruff` / `mypy` config |
 | [`scripts/`](./scripts/) | Top-level scripts. Includes `init-knowledge.sh`. |
-| [`AUTOMATION.md`](./AUTOMATION.md) | Agent workflow — must-read for any agent touching this repo |
+| [`AUTOMATION.md`](./AUTOMATION.md) | Agent workflow — agents read the section for what they are changing |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Change log (Keep a Changelog format) |
 
 ---
@@ -178,7 +178,7 @@ grep -RE '\{\{[A-Z_][A-Z0-9_]*\}\}' . --exclude-dir=_templates --exclude-dir=.gi
 | [`_sync/drive/outbound/RUNBOOK.md`](./_sync/drive/outbound/RUNBOOK.md) | Step-by-step for Drive sync (outbound) |
 | [`_sync/drive/inbound/RUNBOOK.md`](./_sync/drive/inbound/RUNBOOK.md) | Step-by-step for Drive sync (inbound) |
 
-> **Agents must read [`AUTOMATION.md`](./AUTOMATION.md) first.** It encodes the rules (anchor markers, manifest updates, CHANGELOG entries) that keep this knowledge base coherent.
+> **Agents read the relevant section of [`AUTOMATION.md`](./AUTOMATION.md) before editing.** It encodes the rules (anchor markers, manifest updates, CHANGELOG entries) that keep this knowledge base coherent.
 
 ### Scan workflow in one shot
 
@@ -267,6 +267,7 @@ Two commands, a cited answer — versus opening the manifest and grepping featur
 | Lệnh | Trả lời câu hỏi |
 |------|-----------------|
 | `./_meta/scripts/manifest-query.py find <từ>` / `get <id>` | Mục nào trong manifest? (thay cho đọc cả file) |
+| `./_meta/scripts/doc-read.py outline/get <doc>` · `find <từ>` | Mục nào của doc? (thay cho đọc cả file) |
 | `./_meta/scripts/citations.py check [doc]` | Trích dẫn `file:line` nào còn đúng, lệch dòng, đã sửa, mất file? |
 | `./_meta/scripts/citations.py stamp <doc>…` | Đưa `Source Commit` của doc đã xem lại về commit vừa sync |
 | `./_meta/scripts/citations.py impact` | Lần sync này cần mở doc nào? File nào đổi mà chưa doc nào nhắc? |

@@ -26,6 +26,8 @@ Run any script with `--help` for usage. All scripts resolve the KB root by walki
 
 `citations.py` — kiểm trích dẫn `file:line` bằng git (`check`) và liệt kê doc cần mở khi sync (`impact`).
 
+`doc-read.py` — xem mục lục kèm số token (`outline`), lấy đúng một mục (`get`), tìm mục chứa từ khoá (`find`); không đọc cả doc.
+
 `doc-size.py` — cảnh báo doc quá lớn. `gen-knowledge.py --split-endpoints` chuyển bảng endpoint sang `services/generated/`.
 
 `sync-gate.py` — báo khi code đổi mà doc tương ứng chưa đổi (bắt cả file mới). Luật: `_meta/config/sync-map.yml`. Dùng `--strict` để chặn trong CI.

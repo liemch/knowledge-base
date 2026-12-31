@@ -26,6 +26,8 @@ import pytest
 from conftest import REPO_ROOT
 
 SKILL = REPO_ROOT / ".claude" / "skills" / "kb-upgrade" / "SKILL.md"
+# Read after SKILL.md, whose safety contract covers them too.
+MODE_FILES = [SKILL.with_name("tag-based.md"), SKILL.with_name("migrate.md")]
 
 # Destructive commands we require to be guarded.
 DESTRUCTIVE = [
@@ -45,7 +47,7 @@ CONFIRM_MARKER = re.compile(r"STOP[\s—-]*CONFIRM", re.IGNORECASE)
 @pytest.fixture(scope="module")
 def text() -> str:
     assert SKILL.exists(), f"skill file missing: {SKILL}"
-    return SKILL.read_text(encoding="utf-8")
+    return "\n".join(p.read_text(encoding="utf-8") for p in [SKILL, *MODE_FILES])
 
 
 def test_skill_file_exists(text):

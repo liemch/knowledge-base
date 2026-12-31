@@ -36,7 +36,8 @@ if [ -z "$KB" ]; then for d in "$PROJECT_DIR"/../*/; do [ -d "$d" ] && is_kb "${
 KB_REL="$(python3 -c 'import os,sys;sys.stdout.write(os.path.relpath(sys.argv[1],sys.argv[2]).replace(os.sep,"/"))' "$KB" "$PROJECT_DIR" 2>/dev/null || echo "$KB")"
 
 echo "[KB-first] Before answering anything about this project, consult the knowledge base at"
-echo "$KB_REL/ FIRST (start at $KB_REL/_meta/manifest.yml; routing table in $KB_REL/CLAUDE.md)."
+echo "$KB_REL/ FIRST: $KB_REL/_meta/scripts/doc-read.py find <word>, then get <doc> <heading>"
+echo "(routing table in $KB_REL/CLAUDE.md). Read sections, not whole docs."
 echo "Do NOT grep/search source for what the KB already documents — read source only when the"
 echo "KB is silent, or to verify code (the source of truth) still matches a doc."
 exit 0

@@ -45,7 +45,14 @@ Before answering a question, identify which file(s) hold the answer:
 | "Which service owns X?" | `_meta/manifest.yml` (machine-readable) |
 | "What's the context of the task currently in progress?" | `workdocs/<date>-<ticket>-<slug>/` |
 
-If the answer would span more than one file, **start at `_meta/manifest.yml`** — it points to every other file.
+**Read sections, not files.** KB docs run to 20k+ tokens each; find the section first, then open only that:
+
+```bash
+./_meta/scripts/manifest-query.py find <word>        # which feature / service / ADR
+./_meta/scripts/doc-read.py find <word> [<word>]     # which section of which doc
+./_meta/scripts/doc-read.py outline <doc>            # sections + token cost
+./_meta/scripts/doc-read.py get <doc> <heading>      # only that section
+```
 
 ## 3. Service map
 
@@ -60,7 +67,7 @@ If the answer would span more than one file, **start at `_meta/manifest.yml`** �
 
 ### When asked to update knowledge
 
-1. Read `AUTOMATION.md` (always).
+1. Read the `AUTOMATION.md` section for what you are changing (`doc-read.py outline AUTOMATION.md`): §2 feature docs, §3.5 REQ, §3.6 workdocs, §5 manifest, §6 anchors, §7 pre-commit.
 2. Identify the right file(s) using the routing table above.
 3. Edit **only between the relevant anchor markers** (`<!-- BEGIN: id -->` / `<!-- END: id -->`) if the section is auto-managed.
 4. If you add a new feature: append an entry to `_meta/manifest.yml#features` in the same edit.
@@ -85,28 +92,23 @@ Prefer pointing them at a specific section (file + heading) over restating it. T
 
 ## 5. Subagents & skills (this repo)
 
-| Path | When to use |
-|------|-------------|
-| `agents/kb-init.md` | Scaffold a new knowledge base for another project |
-| `agents/kb-scan.md` | Generate the knowledge base from source code |
-| `agents/scan-and-update.sh` | Bash orchestrator for the scan pipeline (CI-friendly) |
-| `agents/kb-auditor.md` | Audit doc↔code drift, dead links, broken anchors, stray placeholders (read-only) |
-| `agents/kb-adr-author.md` | Author a new `10-adr/ADR-NNNN` + register it in the manifest |
-| `agents/kb-runbook-author.md` | Author a new `runbooks/RB-NNN`, link it to an alert, register it |
-| `agents/kb-traceability-auditor.md` | Audit REQ→feature→code→test coverage + the traceability matrix |
-| `agents/kb-navigator.md` | Answer cross-file "how does X work / where is Y" questions with citations (read-only) |
-| `agents/kb-explore.md` | Explore code (find symbols, callers, impact, call chains, architecture) via grep/Glob/Read/git — locate before reading/editing |
-| `agents/kb-benchmark-judge.md` | JUDGEMENT subagent for `/kb-audit` (opt-in, read-only): Panel B content 10/10 per-doc, base-equivalence verdict (Task 1), feature-flow JUDGEMENT% (Task 5). Every score cites `file:line`; never writes Panel A |
-| `.claude/skills/kb-audit/SKILL.md` | Benchmark & audit the WHOLE KB (read-only): runs the Panel A structural scorecard, prints a 2-panel ossf-style report + verdict, optionally dispatches `kb-benchmark-judge` for Panel B |
-| `.claude/skills/kb-which-service/SKILL.md` | Identify the owning service for a feature |
-| `.claude/skills/kb-review/SKILL.md` | Gate Hard Rules + PR Sync Gate (anchors, CHANGELOG, secrets, placeholders, REQ↔test↔doc sync) over the diff before `/kb-commit` |
-| `.claude/skills/kb-commit/SKILL.md` | Create a Conventional Commits commit over the diff (infer type/scope/subject, optional `[AI]` tag, blocker scans for debug code/secrets/PII), with user confirmation — run after `/kb-review` is green |
-| `.claude/skills/kb-sync-drive/SKILL.md` | Push knowledge → Drive for PM/BA |
-| `.claude/skills/kb-sync-knowledge/SKILL.md` | Pull PM/BA docx/xlsx → `09-requirements/` |
-| `.claude/skills/kb-implement-from-req/SKILL.md` | Implement a feature from a `09-requirements/backlog/REQ-NNNN` file |
-| `.claude/skills/kb-generate/SKILL.md` | Orchestrate the full scan→docs→audit pipeline (explore repos → wire scan-config → scan/anchor/gen → review features → reverse docs/features from code → seed curated agent-context **Bước 5.8** + per-repo stack-tuned dev skills **Bước 5.9** via `_meta/scripts/gen-repo-skills.py` → `/kb-audit`). Writes KB content + agent-context/`.claude/` kits into the workspace; never edits source code |
-| `.claude/skills/kb-feature-task/SKILL.md` | DEV-flow: take a task/feature/bug → workdocs → explore via `kb-explore` → **implement in source repo** → sync docs/manifest/CHANGELOG → PR gate via `/kb-review`. One of the two skills allowed to edit source code (the other is `/kb-implement-from-req`, REQ-driven) |
-| `.claude/skills/kb-upgrade/SKILL.md` | Bring the KB up to the latest template — auto-detects **MIGRATE** (old ZIP KB without git lineage → clone fresh `main`, carry team DATA over, patch to new benchmark) vs **UPGRADE** (pinned KB with lineage → `git merge origin/main`, before/after audit gate). Both loop audit→patch until the audit's **KB READY** verdict; pins the in-use version in `_meta/versions/kb-version.yml`. "/kb-upgrade", "nâng cấp KB", "migrate KB", "tôi cần upgrade KB" |
+Full descriptions: `.claude/skills/README.md` and `agents/README.md`.
+
+| Need | Use |
+|------|-----|
+| Implement a task, feature or bug (edits source repos) | `/kb-feature-task` |
+| Implement an approved REQ (edits source repos) | `/kb-implement-from-req` |
+| Which service owns X | `/kb-which-service` |
+| Cross-file question about the system | `agents/kb-navigator.md` |
+| Locate code: symbols, callers, impact | `agents/kb-explore.md` |
+| Check the diff, then commit | `/kb-review`, then `/kb-commit` |
+| Generate or sync the KB from code | `/kb-generate` (scan only: `agents/kb-scan.md`, CI: `agents/scan-and-update.sh`) |
+| Score the whole KB | `/kb-audit` (content judge: `agents/kb-benchmark-judge.md`) |
+| Move to the latest template | `/kb-upgrade` |
+| Exchange docs with PM/BA on Drive | `/kb-sync-drive` (out), `/kb-sync-knowledge` (in) |
+| Write an ADR / a runbook | `agents/kb-adr-author.md` / `agents/kb-runbook-author.md` |
+| Audit doc drift / requirement coverage | `agents/kb-auditor.md` / `agents/kb-traceability-auditor.md` |
+| Scaffold a KB for another project | `agents/kb-init.md` |
 
 ## 6. Hard rules (don't violate)
 
