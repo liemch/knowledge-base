@@ -92,10 +92,10 @@ prompt_if_empty() {
   local var_name="$1" prompt="$2" default="${3:-}"
   if [[ -z "${!var_name}" ]]; then
     if [[ -n "$default" ]]; then
-      read -r -p "$prompt [$default]: " value
+      read -r -p "$prompt [$default]: " value || true
       value="${value:-$default}"
     else
-      read -r -p "$prompt: " value
+      read -r -p "$prompt: " value || true
     fi
     printf -v "$var_name" '%s' "$value"
   fi
