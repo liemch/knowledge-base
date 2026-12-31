@@ -92,6 +92,29 @@ def test_a_new_or_moved_file_is_never_shifted(kb):
     assert [p["status"] for p in problems] == ["changed", "out-of-range"]
 
 
+def test_config_files_are_checked_only_when_they_mean_source(kb):
+    repo = kb.parent / "api"
+    new = _commit(repo, {".gitlab-ci.yml": ["a", "b"]})
+    snap = {"code_root": str(kb.parent), "services": {"api": {"path": "api", "source_commit": new}}}
+    (kb / "_meta/snapshots/latest.json").write_text(json.dumps(snap), encoding="utf-8")
+    (kb / "docs/features/other.md").write_text("`.gitlab-ci.yml:9` `latest.json` `gone.yml:3`", encoding="utf-8")
+    problems = cite.check(kb, cite.load_repos(kb))["docs/features/other.md"]["problems"]
+    assert [(p["cited"], p["status"]) for p in problems] == [(".gitlab-ci.yml:9", "out-of-range"), ("gone.yml:3", "missing")]
+
+
+def test_stamp_changes_only_the_header(kb):
+    doc = kb / "docs/features/other.md"
+    doc.write_text(
+        "> Source Commit: `api@0123456` (dev)\n> Last Audited: `2000-01-01`\n\nhistory api@0123456\n",
+        encoding="utf-8",
+    )
+    repos = cite.load_repos(kb)
+    assert cite.stamp(kb, repos, ["docs/features/other.md"], "2026-12-31") == ["docs/features/other.md"]
+    text = doc.read_text(encoding="utf-8")
+    assert f"Source Commit: `api@{repos[0].current[:8]}`" in text and "`2026-12-31`" in text
+    assert "history api@0123456" in text
+
+
 def test_impact_lists_only_affected_docs_and_uncited_changes(kb):
     result = cite.impact(kb, cite.load_repos(kb))
     assert list(result["docs"]) == ["docs/features/pay.md"]

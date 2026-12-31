@@ -265,6 +265,7 @@ Two commands, a cited answer — versus opening the manifest and grepping featur
 |------|-----------------|
 | `./_meta/scripts/manifest-query.py find <từ>` / `get <id>` | Mục nào trong manifest? (thay cho đọc cả file) |
 | `./_meta/scripts/citations.py check [doc]` | Trích dẫn `file:line` nào còn đúng, lệch dòng, đã sửa, mất file? |
+| `./_meta/scripts/citations.py stamp <doc>…` | Đưa `Source Commit` của doc đã xem lại về commit vừa sync |
 | `./_meta/scripts/citations.py impact` | Lần sync này cần mở doc nào? File nào đổi mà chưa doc nào nhắc? |
 | `./_meta/scripts/sync-gate.py <base> --repo ../<repo>` | Code đổi mà doc đã đổi theo chưa? (`--strict` để chặn) |
 | `./_meta/scripts/audit-cache.py plan` | `/kb-audit` cần chấm lại doc nào? |

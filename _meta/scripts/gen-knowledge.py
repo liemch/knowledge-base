@@ -249,6 +249,21 @@ def render_catalog_events(manifest_path: Path) -> str:
     return "\n".join(out) + "\n"
 
 
+def update_service_index(scan: dict, dry_run: bool) -> str:
+    index = SERVICES_DIR / "README.md"
+    if not index.exists():
+        return "  · services/README.md: not present (skip)"
+    out = ["| Service id | File | Language | Path |", "|------------|------|----------|------|"]
+    for sid, svc in scan.get("services", {}).items():
+        out.append(f"| `{sid}` | [`{sid}.md`](./{sid}.md) | {svc.get('language', '—')} | `{svc.get('path', '—')}` |")
+    text, did = replace_block(index.read_text(encoding="utf-8"), "scan-service-index", "\n".join(out) + "\n")
+    if not did:
+        return "  · services/README.md: no service-index anchor"
+    if not dry_run:
+        index.write_text(text, encoding="utf-8")
+    return "  ✓ services/README.md: service index"
+
+
 def update_api_catalog(scan: dict, dry_run: bool) -> str:
     if not API_CATALOG.exists():
         return "  · 12-api-catalog.md: not present (skip)"
@@ -302,6 +317,9 @@ def main() -> int:
         if args.split_endpoints and not args.dry_run and svc.get("endpoints"):
             split_endpoints(sid)
         sys.stderr.write(update_service_doc(sid, svc, args.dry_run) + "\n")
+
+    if not args.service:
+        sys.stderr.write(update_service_index(scan, args.dry_run) + "\n")
 
     if not args.skip_catalog and not args.service:
         sys.stderr.write(update_api_catalog(scan, args.dry_run) + "\n")

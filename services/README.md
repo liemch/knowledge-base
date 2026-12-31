@@ -27,9 +27,10 @@ After creating or updating a file:
 
 ## Index
 
-This index is filled per project. Add a row when you add a service file.
+Filled by `gen-knowledge.py` from the latest scan.
 
-| Service id | File | Stack | Owns |
-|------------|------|-------|------|
-| `{{SERVICE_1}}` | [`{{SERVICE_1}}.md`](./{{SERVICE_1}}.md) | `{{STACK}}` | `{{DOMAIN}}` |
-| `{{SERVICE_2}}` | [`{{SERVICE_2}}.md`](./{{SERVICE_2}}.md) | `{{STACK}}` | `{{DOMAIN}}` |
+<!-- BEGIN: scan-service-index -->
+
+_(populated by gen-knowledge.py)_
+
+<!-- END: scan-service-index -->

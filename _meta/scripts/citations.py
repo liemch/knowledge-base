@@ -9,6 +9,7 @@ Usage:
     ./_meta/scripts/citations.py check  [--json] [doc ...]   # which citations are still right
     ./_meta/scripts/citations.py impact [--json]             # which docs a sync must open
     ./_meta/scripts/citations.py fix    [--dry-run]          # rewrite moved line numbers
+    ./_meta/scripts/citations.py stamp  <doc> [<doc> ...]    # header commit of reviewed docs
 
 `fix` only rewrites doc lines untouched since the last sync (a newer line may already
 carry current numbers), skips ambiguous file names, and runs once per commit range.
@@ -25,6 +26,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import yaml
@@ -33,7 +35,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from kb_tools.roots import kb_root
 
 DOC_GLOBS = ("services/*.md", "docs/features/*.md", "[01][0-9]-*.md", "diagrams/*.md", "runbooks/*.md")
-_EXT = r"(?:cs|tsx|ts|jsx|js|py|java|kt|go|dart|sql)"
+_EXT = r"(?:cs|tsx|ts|jsx|js|py|java|kt|go|dart|sql|yml|yaml|json)"
+# Docs name many config files that are not source (snapshots, KB files), so these are
+# only checked when the citation carries a line number or the file exists in a repo.
+_CONFIG_EXT = (".yml", ".yaml", ".json")
 CITATION_RE = re.compile(rf"([\w./…-]*[\w-]\.{_EXT})\b(?::(\d+)(?:\s*[-–]\s*(\d+))?)?")
 _HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
 _TEST_RE = re.compile(r"(^|/)(tests?|__tests__)/|\.test\.|\.spec\.|Tests?\.cs$", re.IGNORECASE)
@@ -116,14 +121,15 @@ def citations(text: str) -> "list[re.Match[str]]":
     """Real citations only: `*.service.ts` or `{Name}Command.cs` are naming patterns."""
     return [
         m for m in CITATION_RE.finditer(text)
-        if not m.group(1).rsplit("/", 1)[-1].startswith(".")
+        if (not m.group(1).rsplit("/", 1)[-1].startswith(".") or m.group(1).endswith(_CONFIG_EXT))
         and text[max(m.start() - 1, 0): m.start()] not in ("*", "}", ">", "]", "{", "<")
     ]
 
 
 def candidates(repos: "list[Repo]", cited: str) -> "list[tuple[Repo, str]]":
     """Files a citation may point at; a partial path narrows by suffix."""
-    tail = re.split(r"(?:\.\.\.|…)/?", cited)[-1].lstrip("./")
+    # Drop leading "./" and "../" only: ".gitlab-ci.yml" keeps its dot.
+    tail = re.sub(r"^(?:\.{0,2}/)+", "", re.split(r"(?:\.\.\.|…)/?", cited)[-1])
     name = tail.rsplit("/", 1)[-1]
     found = [(r, p) for r in repos for p in r.files.get(name, [])]
     narrowed = [(r, p) for r, p in found if p == tail or p.endswith("/" + tail) or tail.endswith("/" + p)]
@@ -171,7 +177,17 @@ def docs(root: Path) -> "list[str]":
 def kb_own_files(root: Path) -> "set[str]":
     """Docs also cite the KB's own scripts; those are not source citations."""
     folders = ("_meta", "kb_tools", "scripts", "tests", ".claude")
-    return {p.name for folder in folders for p in (root / folder).rglob("*.py")}
+    return {
+        p.name for folder in folders for pattern in ("*.py", "*.yml", "*.yaml", "*.json")
+        for p in (root / folder).rglob(pattern)
+    }
+
+
+def ignored(repos: "list[Repo]", own: "set[str]", cited: str, line: "str | None") -> bool:
+    name = cited.rsplit("/", 1)[-1]
+    if not (name in own or (name.endswith(_CONFIG_EXT) and not line)):
+        return False
+    return not candidates(repos, cited)
 
 
 def check(root: Path, repos: "list[Repo]", only: "list[str] | None" = None) -> dict:
@@ -190,7 +206,7 @@ def check(root: Path, repos: "list[Repo]", only: "list[str] | None" = None) -> d
         problems = []
         for m in citations(text):
             cited, first, last = m.group(1), m.group(2), m.group(3)
-            if cited.rsplit("/", 1)[-1] in own and not candidates(repos, cited):
+            if ignored(repos, own, cited, first):
                 continue
             status, where = status_of(repos, cited, int(first) if first else None, int(last) if last else None)
             counts[status] = counts.get(status, 0) + 1
@@ -248,7 +264,7 @@ def fix(root: Path, repos: "list[Repo]", dry_run: bool = False) -> dict:
         edits, remaining = [], []
         for m in citations(text):
             cited, first, last = m.group(1), m.group(2), m.group(3)
-            if cited.rsplit("/", 1)[-1] in own and not candidates(repos, cited):
+            if ignored(repos, own, cited, first):
                 continue
             status, where = status_of(repos, cited, int(first) if first else None, int(last) if last else None)
             if status == "ok":
@@ -278,6 +294,27 @@ def fix(root: Path, repos: "list[Repo]", dry_run: bool = False) -> dict:
     return {"fixed": fixed, "open": {d: v for d, v in open_items.items() if v}}
 
 
+def stamp(root: Path, repos: "list[Repo]", only: "list[str]", today: str) -> "list[str]":
+    """Move the header of reviewed docs to the synced commits. Only header lines change."""
+    short = {Path(r.path).name: r.current[:8] for r in repos}
+    pattern = re.compile(r"\b(" + "|".join(map(re.escape, short)) + r")@[0-9a-f]{7,40}")
+    done = []
+    for doc in only:
+        lines = (root / doc).read_text(encoding="utf-8").split("\n")
+        stamped = False
+        for i, line in enumerate(lines):
+            if line.startswith("> Source Commit:") and pattern.search(line):
+                lines[i] = pattern.sub(lambda m: f"{m.group(1)}@{short[m.group(1)]}", line)
+                stamped = True
+            elif stamped and line.startswith("> Last Audited:"):
+                lines[i] = f"> Last Audited: `{today}`"
+                break
+        if stamped:
+            (root / doc).write_text("\n".join(lines), encoding="utf-8")
+            done.append(doc)
+    return done
+
+
 def impact(root: Path, repos: "list[Repo]") -> dict:
     """Docs citing changed files, and changed source files no doc mentions."""
     affected: dict[str, list[str]] = {}
@@ -287,10 +324,10 @@ def impact(root: Path, repos: "list[Repo]") -> dict:
     for doc in docs(root):
         text = (root / doc).read_text(encoding="utf-8")
         hits: set[str] = set()
-        for cited in {m.group(1) for m in citations(text)}:
-            found = candidates(repos, cited)
-            if not found and cited.rsplit("/", 1)[-1] in own:
+        for cited, line in {(m.group(1), m.group(2)) for m in citations(text)}:
+            if ignored(repos, own, cited, line):
                 continue
+            found = candidates(repos, cited)
             # A vague base name (index.tsx) would pull in every doc: skip it.
             if len(found) > MAX_AMBIGUOUS:
                 continue
@@ -323,6 +360,7 @@ def main(argv: "list[str] | None" = None) -> int:
     p_check.add_argument("--json", action="store_true")
     sub.add_parser("impact").add_argument("--json", action="store_true")
     sub.add_parser("fix").add_argument("--dry-run", action="store_true")
+    sub.add_parser("stamp", help="set Source Commit on docs you have reviewed").add_argument("docs", nargs="+")
     args = parser.parse_args(argv)
     root = args.root or kb_root(Path(__file__).resolve())
     try:
@@ -344,6 +382,13 @@ def main(argv: "list[str] | None" = None) -> int:
             if bad:
                 print(f"{doc}  " + " ".join(f"{k}={v}" for k, v in sorted(bad.items())))
         print("TOTAL " + " ".join(f"{k}={v}" for k, v in sorted(total.items())))
+        return 0
+
+    if args.cmd == "stamp":
+        done = stamp(root, repos, args.docs, date.today().isoformat())
+        print(f"Stamped {len(done)}/{len(args.docs)} doc(s)")
+        for doc in sorted(set(args.docs) - set(done)):
+            print(f"  no matching Source Commit header: {doc}")
         return 0
 
     if args.cmd == "fix":

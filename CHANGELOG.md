@@ -9,6 +9,7 @@
 ## [Unreleased]
 
 ### Added
+- `citations.py` kiểm cả file cấu hình (`.yml`, `.json`); lệnh `stamp`; `services/README.md` tự điền bảng service; `sync-map` mẫu có file CI.
 - `scan-config.yml`: `ref`/`scan_ref` (quét một git ref) và `extract:` (quyền, job, bảng, topic, route web theo cấu hình).
 - `citations.py`, `sync-gate.py`, `audit-cache.py`, `manifest-query.py`, `doc-size.py`; `gen-knowledge.py --split-endpoints`.
 - `manifest-patch.py`: sửa manifest từng mục, giữ comment.

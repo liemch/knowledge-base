@@ -6,6 +6,10 @@ ignore:
   - "**/*.test.*"
   - "**/*.spec.*"
 rules:
+  - source: ".gitlab-ci.yml"
+    docs: ["08-deployment-cicd.md"]
+  - source: ".github/workflows/**"
+    docs: ["08-deployment-cicd.md"]
   - source: "**/*Controller*.*"
     docs: ["services/*.md", "docs/features/*.md"]
   - source: "**/Migrations/**"
