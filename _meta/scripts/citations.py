@@ -8,6 +8,11 @@ Current  = the commit of the latest scan (_meta/snapshots/latest.json).
 Usage:
     ./_meta/scripts/citations.py check  [--json] [doc ...]   # which citations are still right
     ./_meta/scripts/citations.py impact [--json]             # which docs a sync must open
+    ./_meta/scripts/citations.py fix    [--dry-run]          # rewrite moved line numbers
+
+`fix` only rewrites doc lines untouched since the last sync (a newer line may already
+carry current numbers), skips ambiguous file names, and runs once per commit range.
+What it could not fix is remembered in _meta/state/citations-fixed.json.
 
 Statuses: ok · moved (same code, new line number) · changed (cited lines edited)
           · missing (file gone) · out-of-range (line past end of file).
@@ -166,9 +171,16 @@ def kb_own_files(root: Path) -> "set[str]":
 def check(root: Path, repos: "list[Repo]", only: "list[str] | None" = None) -> dict:
     report = {}
     own = kb_own_files(root)
+    record, key = _record(root), _range_key(repos)
     for doc in only or docs(root):
+        if record.get(doc, {}).get("range") == key:
+            counts: dict[str, int] = {}
+            for item in record[doc]["open"]:
+                counts[item["status"]] = counts.get(item["status"], 0) + 1
+            report[doc] = {"counts": counts, "problems": record[doc]["open"]}
+            continue
         text = (root / doc).read_text(encoding="utf-8")
-        counts: dict[str, int] = {}
+        counts = {}
         problems = []
         for m in citations(text):
             cited, first, last = m.group(1), m.group(2), m.group(3)
@@ -183,6 +195,81 @@ def check(root: Path, repos: "list[Repo]", only: "list[str] | None" = None) -> d
                 })
         report[doc] = {"counts": counts, "problems": problems}
     return report
+
+
+def _record_path(root: Path) -> Path:
+    return root / "_meta" / "state" / "citations-fixed.json"
+
+
+def _record(root: Path) -> dict:
+    path = _record_path(root)
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _range_key(repos: "list[Repo]") -> str:
+    return ",".join(sorted(f"{r.sid}:{r.baseline}..{r.current}" for r in repos))
+
+
+def lines_unchanged_since_sync(root: Path, doc: str, repos: "list[Repo]") -> "set[int]":
+    """Doc line numbers last written at or before the KB commit that recorded the baseline."""
+    marks = [r.baseline for r in repos if r.baseline != r.current]
+    state = "_meta/state/kb-sync-state.yml"
+    synced = ""
+    for mark in marks:
+        found = (_git(str(root), "log", "-1", "--format=%H", f"-S{mark}", "--", state) or "").strip()
+        synced = found or synced
+    if not synced:
+        raise ValueError(f"no KB commit recorded the sync baseline in {state}")
+    older = set((_git(str(root), "rev-list", synced) or "").split())
+    blame = _git(str(root), "blame", "--line-porcelain", "--", doc) or ""
+    return {
+        int(m.group(2)) for m in re.finditer(r"^([0-9a-f]{40}) \d+ (\d+)", blame, re.MULTILINE)
+        if m.group(1) in older
+    }
+
+
+def fix(root: Path, repos: "list[Repo]", dry_run: bool = False) -> dict:
+    """Rewrite moved line numbers; return what was fixed and what still needs a reader."""
+    record, key, own = _record(root), _range_key(repos), kb_own_files(root)
+    fixed: dict[str, int] = {}
+    open_items: dict[str, list[dict]] = {}
+    for doc in docs(root):
+        if record.get(doc, {}).get("range") == key:
+            open_items[doc] = record[doc]["open"]
+            continue
+        text = (root / doc).read_text(encoding="utf-8")
+        safe: "set[int] | None" = None
+        edits, remaining = [], []
+        for m in citations(text):
+            cited, first, last = m.group(1), m.group(2), m.group(3)
+            if cited.rsplit("/", 1)[-1] in own and not candidates(repos, cited):
+                continue
+            status, where = status_of(repos, cited, int(first) if first else None, int(last) if last else None)
+            if status == "ok":
+                continue
+            line = text.count("\n", 0, m.start()) + 1
+            if status == "moved" and len(candidates(repos, cited)) == 1:
+                if safe is None:
+                    safe = lines_unchanged_since_sync(root, doc, repos)
+                if line in safe:
+                    new_first, _, new_last = where.rsplit(":", 1)[1].partition("-")
+                    edits.append((m.start(2), m.end(2), new_first))
+                    if last:
+                        edits.append((m.start(3), m.end(3), new_last))
+                    fixed[doc] = fixed.get(doc, 0) + 1
+                    continue
+            remaining.append({"line": line, "cited": m.group(0), "status": status, "now": where})
+        for start, end, value in sorted(edits, reverse=True):
+            text = text[:start] + value + text[end:]
+        open_items[doc] = remaining
+        if not dry_run:
+            (root / doc).write_text(text, encoding="utf-8")
+            record[doc] = {"range": key, "open": remaining}
+    if not dry_run:
+        path = _record_path(root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(record, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"fixed": fixed, "open": {d: v for d, v in open_items.items() if v}}
 
 
 def impact(root: Path, repos: "list[Repo]") -> dict:
@@ -229,6 +316,7 @@ def main(argv: "list[str] | None" = None) -> int:
     p_check.add_argument("docs", nargs="*")
     p_check.add_argument("--json", action="store_true")
     sub.add_parser("impact").add_argument("--json", action="store_true")
+    sub.add_parser("fix").add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     root = args.root or kb_root(Path(__file__).resolve())
     try:
@@ -250,6 +338,21 @@ def main(argv: "list[str] | None" = None) -> int:
             if bad:
                 print(f"{doc}  " + " ".join(f"{k}={v}" for k, v in sorted(bad.items())))
         print("TOTAL " + " ".join(f"{k}={v}" for k, v in sorted(total.items())))
+        return 0
+
+    if args.cmd == "fix":
+        try:
+            outcome = fix(root, repos, args.dry_run)
+        except ValueError as exc:
+            sys.stderr.write(f"✗ {exc}\n")
+            return 1
+        print(f"{'Would fix' if args.dry_run else 'Fixed'} {sum(outcome['fixed'].values())} citation(s) "
+              f"in {len(outcome['fixed'])} doc(s)")
+        totals: dict[str, int] = {}
+        for items in outcome["open"].values():
+            for item in items:
+                totals[item["status"]] = totals.get(item["status"], 0) + 1
+        print("Still open: " + (" ".join(f"{k}={v}" for k, v in sorted(totals.items())) or "none"))
         return 0
 
     result = impact(root, repos)

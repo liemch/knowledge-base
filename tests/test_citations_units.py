@@ -128,3 +128,30 @@ def test_split_moves_endpoints_and_keeps_them_updated(tmp_path, monkeypatch):
     assert "`PAY`" in (services / "generated/api-tables.md").read_text(encoding="utf-8")
     text = doc.read_text(encoding="utf-8")
     assert "old" not in text and "generated/api-endpoints.md" in text and text.endswith("tail\n")
+
+
+def _commit_kb(kb: Path) -> None:
+    _git(kb, "init", "-q", "-b", "main")
+    _git(kb, "add", "-A")
+    _git(kb, "commit", "-qm", "sync")
+
+
+def test_fix_rewrites_moved_lines_once_and_keeps_the_rest_open(kb):
+    _commit_kb(kb)
+    repos = cite.load_repos(kb)
+    outcome = cite.fix(kb, repos)
+    text = (kb / "docs/features/pay.md").read_text(encoding="utf-8")
+    assert "`Pay.cs:3-5`" in text and "`Pay.cs:8`" in text  # moved fixed, changed untouched
+    assert outcome["fixed"] == {"docs/features/pay.md": 1}
+    assert cite.fix(kb, repos)["fixed"] == {}
+    assert (kb / "docs/features/pay.md").read_text(encoding="utf-8") == text
+    statuses = cite.check(kb, repos)["docs/features/pay.md"]["counts"]
+    assert "moved" not in statuses and statuses["changed"] == 1
+
+
+def test_fix_leaves_lines_written_after_the_sync(kb):
+    _commit_kb(kb)
+    doc = kb / "docs/features/pay.md"
+    doc.write_text(doc.read_text(encoding="utf-8") + "\nnewer `Pay.cs:2-4`", encoding="utf-8")
+    cite.fix(kb, cite.load_repos(kb))
+    assert doc.read_text(encoding="utf-8").endswith("newer `Pay.cs:2-4`")
